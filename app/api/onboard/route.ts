@@ -1,0 +1,52 @@
+import { NextResponse } from 'next/server';
+import { getUser } from '@/lib/supabase/server';
+import { createAdmin } from '@/lib/supabase/admin';
+import { createSubaccount, resolveAccount } from '@/lib/paystack';
+import { getMembership } from '@/lib/membership';
+
+export async function POST(request: Request) {
+  const { user } = await getUser();
+  if (!user) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
+
+  const body = await request.json().catch(() => ({}));
+  const businessName = String(body.businessName ?? '').trim().slice(0, 60);
+  const bankCode = String(body.bankCode ?? '');
+  const accountNumber = String(body.accountNumber ?? '');
+
+  if (!businessName || !bankCode || !/^\d{10}$/.test(accountNumber)) {
+    return NextResponse.json({ error: 'Fill in all fields' }, { status: 400 });
+  }
+
+  const admin = createAdmin();
+  const existing = await getMembership(user);
+  if (existing?.role === 'owner') return NextResponse.json({ ok: true });
+  if (existing) {
+    return NextResponse.json({ error: `This email is a cashier at ${existing.businessName}. Use another email to open your own business.` }, { status: 400 });
+  }
+
+  try {
+    const resolved = await resolveAccount(accountNumber, bankCode);
+    const fee = Number(process.env.PLATFORM_FEE_PERCENT ?? '0.5');
+    const sub = await createSubaccount({
+      business_name: businessName,
+      settlement_bank: bankCode,
+      account_number: accountNumber,
+      percentage_charge: Number.isFinite(fee) ? fee : 0.5,
+    });
+
+    const { error } = await admin.from('sellers').insert({
+      id: user.id,
+      business_name: businessName,
+      bank_code: bankCode,
+      bank_name: sub.settlement_bank ?? bankCode,
+      account_number: accountNumber,
+      account_name: resolved.account_name,
+      subaccount_code: sub.subaccount_code,
+    });
+    if (error) throw new Error(error.message);
+
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+  }
+}

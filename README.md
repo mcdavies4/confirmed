@@ -1,0 +1,98 @@
+# Confirmed
+
+No more fake alerts. Each sale gets its own one-time account number from Paystack ("Pay with Transfer").
+The seller's phone turns green and **says the amount out loud** only after Paystack confirms the money landed.
+Money settles straight to the seller's bank through a Paystack subaccount, so Confirmed never holds funds.
+
+**Stack:** Next.js 15 (App Router) · Supabase (auth, Postgres, Realtime) · Paystack · deploys on Vercel.
+
+## How it works
+
+1. Seller signs in with an email link, enters business name and bank, and the account name is resolved.
+   This creates a Paystack **subaccount**.
+2. **New sale:** `POST /charge` with `bank_transfer` returns a temporary account number for that exact amount.
+   The `subaccount` and `bearer` fields route the money to the seller.
+3. Paystack sends `charge.success` to `/api/paystack/webhook`. The handler checks the signature and
+   **re-verifies** the payment with `/transaction/verify` before marking the sale `paid`.
+4. The sale screen gets the update through Supabase Realtime (polling every 4s is the fallback). It plays a chime,
+   then speaks "5,000 naira received from Chidi Okafor" twice.
+5. A **Share link** (`/pay/:id`) gives online buyers the account details. The seller's phone still announces the payment.
+
+## v0.2: Staff version
+
+**Pitch:** your cashier can confirm payments without your bank app, and you see every naira by staff member.
+
+| | Owner | Cashier |
+|---|---|---|
+| Create sales, green screen + voice alert | ✓ | ✓ |
+| See sales | All staff | Only their own |
+| Daily total | Whole business | Their own |
+| Bank details, staff list, reports, CSV | ✓ | ✗ |
+| Push alert on phone for every payment | ✓ (even when away) | — |
+
+- **Adding staff:** go to Staff, then Add cashier (name and email), then Send invite. The cashier signs in at `/login`
+  with that email and is linked to the business automatically. **Turn off** removes their access instantly.
+- **Owner alerts:** tap "Turn on payment alerts" on the dashboard to get a web push for each payment, saying who took it.
+  While the dashboard is open, the owner's phone also says cashiers' payments out loud. On iPhone, Confirmed has to be
+  added to the Home Screen first (iOS 16.4+).
+- **Reports:** pick a date to see each cashier's confirmed total, how many sales weren't paid, the full list, and a
+  CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
+- **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
+
+## Setup (about 20 minutes)
+
+### 1. Supabase
+- Create a project. In **SQL Editor**, run `supabase/migrations/001_init.sql`, then `002_staff_push.sql`.
+- **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
+  (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
+- Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.
+
+### 2. Paystack
+- The business account must be live and registered (The 36th Solutions Ltd).
+- **Ask Paystack support to enable "Pay with Transfer" on the Charge API** for your account. Without it, `/charge`
+  won't return an account number.
+- **Settings → API Keys & Webhooks:** set the webhook URL to `https://YOUR-DOMAIN/api/paystack/webhook`.
+
+### 3. Env
+Copy `.env.example` to `.env.local` and fill it in. Add the same variables to Vercel.
+For owner alerts, run `npm run vapid` once and paste the two keys into `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+Never change these keys after launch, because that breaks every subscribed phone.
+
+### 4. Run
+```bash
+npm install
+npm run dev
+```
+Set `ALLOW_SIMULATE=true` locally. A **Simulate payment** button then appears so you can test the green screen and
+voice alert without moving money. Keep it `false` in production.
+
+### 5. Deploy
+```bash
+git init && git add . && git commit -m "Confirmed v0.1"
+git remote add origin git@github.com:mcdavies4/confirmed.git
+git push -u origin main
+```
+Import the repo into Vercel, add the env vars, and deploy.
+
+## Money
+
+- `PLATFORM_FEE_PERCENT` (default 0.5) is your cut. Paystack splits it into your main account automatically.
+- `PAYSTACK_FEE_BEARER=subaccount` means the seller pays Paystack's fee. Set it to `account` to absorb the fee
+  during a pilot.
+- Another option is a flat ₦1–2k/month subscription with `PLATFORM_FEE_PERCENT=0`.
+
+## Notes and limits
+
+- Voice alerts need **one tap** first (a browser rule). The **Create sale** tap does this. If the page was opened cold,
+  a yellow "Tap to turn on voice alert" banner appears.
+- The cashier's sale screen must stay open to speak. The owner gets push alerts with the screen off.
+- Sales show as expired after `SALE_EXPIRY_MINUTES` (default 30), with a 2-minute grace period for transfers
+  already in flight.
+- Paystack may refuse a wrong amount on a one-time account. If it accepts less than the amount due, the sale is
+  marked `failed`, not `paid`.
+
+## Next
+
+- A counter display mode: a second phone or tablet facing the customer, showing the number large.
+- An end-of-day summary emailed to the owner (Resend), using the same data as Reports.
+- More than one branch per owner.

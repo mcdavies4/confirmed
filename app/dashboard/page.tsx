@@ -1,0 +1,121 @@
+import Link from 'next/link';
+import { requireMember } from '@/lib/membership';
+import { naira, startOfTodayLagos, timeLagos, shortName, type Sale } from '@/lib/format';
+import NewSaleForm from '@/components/NewSaleForm';
+import SignOutButton from '@/components/SignOutButton';
+import EnableNotifications from '@/components/EnableNotifications';
+import OwnerLiveFeed from '@/components/OwnerLiveFeed';
+
+export const dynamic = 'force-dynamic';
+
+export default async function Dashboard() {
+  const { supabase, user, m } = await requireMember();
+
+  if (m.role === 'disabled') {
+    return (
+      <main className="wrap stack">
+        <div className="row">
+          <div className="brand"><span className="dot" /> {m.businessName}</div>
+          <SignOutButton />
+        </div>
+        <div className="card stack">
+          <h2 style={{ margin: 0 }}>Access removed</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            Your cashier access to {m.businessName} has been turned off. Speak to the owner.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const isOwner = m.role === 'owner';
+
+  // RLS already limits cashiers to their own sales; the filter makes intent explicit.
+  let q = supabase
+    .from('sales')
+    .select('*')
+    .eq('seller_id', m.sellerId)
+    .gte('created_at', startOfTodayLagos().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(150);
+  if (!isOwner) q = q.eq('created_by', user.id);
+  const { data: sales } = await q;
+
+  const list = (sales ?? []) as Sale[];
+  const paid = list.filter((s) => s.status === 'paid');
+  const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
+
+  let settle = '';
+  if (isOwner) {
+    const { data: seller } = await supabase
+      .from('sellers')
+      .select('bank_name, account_number')
+      .eq('id', m.sellerId)
+      .maybeSingle();
+    if (seller) settle = `${seller.bank_name} •••${seller.account_number.slice(-4)}`;
+  }
+
+  return (
+    <main className="wrap stack">
+      <div className="row">
+        <div>
+          <div className="brand"><span className="dot" /> {m.businessName}</div>
+          <div className="small muted" style={{ marginTop: 2 }}>
+            {isOwner ? 'Owner' : `Cashier · ${m.displayName}`}
+          </div>
+        </div>
+        <SignOutButton />
+      </div>
+
+      {isOwner && (
+        <nav className="tabs">
+          <Link href="/dashboard" className="tab active">Today</Link>
+          <Link href="/reports" className="tab">Reports</Link>
+          <Link href="/staff" className="tab">Staff</Link>
+        </nav>
+      )}
+
+      {isOwner && <EnableNotifications />}
+      {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} />}
+
+      <NewSaleForm />
+
+      <div className="card">
+        <div className="row">
+          <div>
+            <div className="small muted">{isOwner ? 'Confirmed today (all staff)' : 'You confirmed today'}</div>
+            <div className="total">{naira(total)}</div>
+          </div>
+          <div className="small muted" style={{ textAlign: 'right' }}>
+            {paid.length} paid
+            {settle && (<><br />settles to {settle}</>)}
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="small muted" style={{ marginBottom: 4 }}>{isOwner ? 'Today’s sales' : 'Your sales today'}</div>
+        {list.length === 0 ? (
+          <p className="muted small" style={{ margin: '8px 0' }}>No sales yet today.</p>
+        ) : (
+          <div className="list">
+            {list.map((s) => (
+              <Link key={s.id} href={`/sale/${s.id}`} className="list-item">
+                <div>
+                  <div style={{ fontWeight: 700 }}>{naira(s.paid_amount_kobo ?? s.amount_kobo)}</div>
+                  <div className="small muted">
+                    {timeLagos(s.created_at)}
+                    {isOwner && s.created_by_name ? ` · ${s.created_by_name}` : ''}
+                    {s.payer_name ? ` · from ${shortName(s.payer_name)}` : ''}
+                    {s.note ? ` · ${s.note}` : ''}
+                  </div>
+                </div>
+                <span className={`tag ${s.status}`}>{s.status}</span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
