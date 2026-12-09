@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireOwner } from '@/lib/membership';
 import StaffManager, { type StaffMember } from '@/components/StaffManager';
 import SignOutButton from '@/components/SignOutButton';
+import OwnerTabs from '@/components/OwnerTabs';
 import SecurityAlerts, { type DeviceAlert } from '@/components/SecurityAlerts';
 
 export const dynamic = 'force-dynamic';
@@ -27,11 +28,7 @@ export default async function StaffPage() {
         <div className="brand"><span className="dot" /> {m.businessName}</div>
         <SignOutButton />
       </div>
-      <nav className="tabs">
-        <Link href="/dashboard" className="tab">Today</Link>
-        <Link href="/reports" className="tab">Reports</Link>
-        <Link href="/staff" className="tab active">Staff</Link>
-      </nav>
+      <OwnerTabs active="/staff" />
       <SecurityAlerts initial={(alerts ?? []) as DeviceAlert[]} />
       <StaffManager initial={(data ?? []) as StaffMember[]} />
       <div className="card small muted stack" style={{ gap: 6 }}>

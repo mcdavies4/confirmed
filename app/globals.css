@@ -157,3 +157,25 @@ input:focus, select:focus { border-color: var(--green); }
   .no-print { display: none !important; }
   .sign { margin: 0 auto; border-width: 5px; }
 }
+
+/* QR */
+.qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qr { background: #fff; padding: 8px; border-radius: 12px; }
+.qr svg { width: 100%; height: 100%; display: block; }
+
+/* Quick-sale items */
+.item-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.item-btn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; min-height: 64px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; text-align: left; }
+.item-btn.on { border-color: var(--green); background: rgba(34,197,94,.12); }
+.item-name { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.item-price { font-size: 13px; color: var(--muted); }
+.item-qty { position: absolute; top: -8px; right: -6px; background: var(--green); color: var(--green-ink); font-weight: 900; font-size: 13px; min-width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; padding: 0 6px; }
+.cart { display: flex; flex-direction: column; gap: 6px; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.qty-btn { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-weight: 800; cursor: pointer; }
+@media (max-width: 360px) { .item-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* Split bill progress */
+.progress { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--bg); }
+.progress .p-paid { background: var(--green); }
+.progress .p-pend { background: rgba(245,179,1,.55); }
+.quick button:disabled { opacity: .4; cursor: not-allowed; }

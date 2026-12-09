@@ -3,6 +3,7 @@ import { requireOwner } from '@/lib/membership';
 import { lagosDayRange, naira, shortName, timeLagos, todayLagosISODate, type Sale } from '@/lib/format';
 import SignOutButton from '@/components/SignOutButton';
 import DatePicker from '@/components/DatePicker';
+import OwnerTabs from '@/components/OwnerTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +35,28 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     byCashier.set(key, r);
   }
   const rows = [...byCashier.values()].sort((a, b) => b.paidKobo - a.paidKobo);
+
+  // Items sold: from paid single sales, plus fully paid split bills
+  type Snap = { name: string; qty: number; price_kobo: number };
+  const itemTotals = new Map<string, { qty: number; kobo: number }>();
+  const addSnaps = (snaps: Snap[] | null | undefined) => {
+    for (const it of snaps ?? []) {
+      const t = itemTotals.get(it.name) ?? { qty: 0, kobo: 0 };
+      t.qty += it.qty;
+      t.kobo += it.qty * it.price_kobo;
+      itemTotals.set(it.name, t);
+    }
+  };
+  sales.filter((s) => s.status === 'paid').forEach((s) => addSnaps((s as unknown as { items: Snap[] | null }).items));
+  const { data: paidBills } = await supabase
+    .from('bills')
+    .select('items')
+    .eq('seller_id', m.sellerId)
+    .eq('status', 'paid')
+    .gte('created_at', start)
+    .lt('created_at', end);
+  (paidBills ?? []).forEach((b) => addSnaps(b.items as Snap[] | null));
+  const topItems = [...itemTotals.entries()].sort((a, b) => b[1].kobo - a[1].kobo).slice(0, 15);
   const total = rows.reduce((t, r) => t + r.paidKobo, 0);
   const unpaid = sales.filter((s) => s.status !== 'paid').length;
 
@@ -43,11 +66,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <div className="brand"><span className="dot" /> {m.businessName}</div>
         <SignOutButton />
       </div>
-      <nav className="tabs">
-        <Link href="/dashboard" className="tab">Today</Link>
-        <Link href="/reports" className="tab active">Reports</Link>
-        <Link href="/staff" className="tab">Staff</Link>
-      </nav>
+      <OwnerTabs active="/reports" />
 
       <div className="row">
         <DatePicker value={date} max={todayLagosISODate()} />
@@ -90,6 +109,20 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           A sale marked &ldquo;not paid&rdquo; where goods left the shop is a loss to ask about.
         </p>
       </div>
+
+      {topItems.length > 0 && (
+        <div className="card">
+          <div className="small muted" style={{ marginBottom: 8 }}>Items sold (paid only)</div>
+          <table className="table">
+            <thead><tr><th>Item</th><th>Qty</th><th className="num">Revenue</th></tr></thead>
+            <tbody>
+              {topItems.map(([name, t]) => (
+                <tr key={name}><td style={{ fontWeight: 700 }}>{name}</td><td>{t.qty}</td><td className="num">{naira(t.kobo)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {sales.length > 0 && (
         <div className="card">

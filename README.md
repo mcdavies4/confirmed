@@ -39,6 +39,21 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.5: QR codes, split bills, quick-sale items
+
+- **QR on every sale:** the customer scans it and `/pay/:id` opens on their phone with a **Copy account number**
+  button, so there's no mistyped digits and fewer wrong-amount rejections.
+- **Split bill:** "👥 Split this bill" opens a bill, and the table scans one QR (`/b/:id`).
+  - Each person types their share (or taps ÷2, ÷3, ÷4, ÷5) and gets their own one-time account number.
+  - The cashier can also add payers on the till phone.
+  - Live progress shows paid and in-flight amounts. The till announces each payment and the amount left, then
+    "Bill complete".
+  - The owner's push shows bill progress.
+  - Shares are capped so the bill can't be overpaid. A bill allows at most 20 payers and stops taking new payers
+    after 8 hours.
+- **Quick-sale items:** the owner adds items and prices under the Items tab, and cashiers tap them to build the sale.
+  Prices are checked on the server, so they can't be edited at the till. Reports show items sold.
+
 ## v0.4: Anti-fraud (stopping a cashier from using their own account)
 
 The risk: a cashier opens their own Confirmed business under your shop's name and takes payments into it at your till.
@@ -57,7 +72,7 @@ The risk: a cashier opens their own Confirmed business under your shop's name an
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { createAdmin } from '@/lib/supabase/admin';
 import { naira } from '@/lib/format';
 import PayStatus from '@/components/PayStatus';
+import CopyButton from '@/components/CopyButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +32,7 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         <div className="muted">{sale.pay_account_name}</div>
         {sale.note && <div className="small muted" style={{ marginTop: 10 }}>For: {sale.note}</div>}
       </div>
+      {sale.status === 'pending' && sale.pay_account_number && <CopyButton text={sale.pay_account_number} />}
       <div className="shop-strip">
         <div>
           <div className="small muted">Shop code</div>

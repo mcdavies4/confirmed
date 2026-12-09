@@ -7,6 +7,8 @@ import EnableNotifications from '@/components/EnableNotifications';
 import OwnerLiveFeed from '@/components/OwnerLiveFeed';
 import { pricingConfig } from '@/lib/pricing';
 import { createAdmin } from '@/lib/supabase/admin';
+import OwnerTabs from '@/components/OwnerTabs';
+import { activeItems } from '@/lib/items';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +46,18 @@ export default async function Dashboard() {
   const { data: sales } = await q;
 
   const list = (sales ?? []) as Sale[];
+  const items = await activeItems(m.sellerId);
+  let bq = supabase
+    .from('bills')
+    .select('id, total_kobo, note, created_at, created_by_name')
+    .eq('seller_id', m.sellerId)
+    .eq('status', 'open')
+    .gte('created_at', startOfTodayLagos().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (!isOwner) bq = bq.eq('created_by', user.id);
+  const { data: openBillsData } = await bq;
+  const openBills = openBillsData ?? [];
   const paid = list.filter((s) => s.status === 'paid');
   const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
 
@@ -73,13 +87,7 @@ export default async function Dashboard() {
         <SignOutButton />
       </div>
 
-      {isOwner && (
-        <nav className="tabs">
-          <Link href="/dashboard" className="tab active">Today</Link>
-          <Link href="/reports" className="tab">Reports</Link>
-          <Link href="/staff" className="tab">Staff</Link>
-        </nav>
-      )}
+      {isOwner && <OwnerTabs active="/dashboard" />}
 
       {isOwner && (
         <Link href="/sign" className="card row small" style={{ textDecoration: 'none' }}>
@@ -90,7 +98,32 @@ export default async function Dashboard() {
       {isOwner && <EnableNotifications />}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} />}
 
-      <NewSaleForm cfg={pricingConfig()} showFees={isOwner} />
+      <NewSaleForm
+        cfg={pricingConfig()}
+        showFees={isOwner}
+        items={items.map(({ id, name, price_kobo }) => ({ id, name, price_kobo }))}
+      />
+
+      {openBills.length > 0 && (
+        <div className="card">
+          <div className="small muted" style={{ marginBottom: 4 }}>Open split bills</div>
+          <div className="list">
+            {openBills.map((b) => (
+              <Link key={b.id} href={`/bill/${b.id}`} className="list-item">
+                <div>
+                  <div style={{ fontWeight: 700 }}>{naira(b.total_kobo)}</div>
+                  <div className="small muted">
+                    {timeLagos(b.created_at)}
+                    {isOwner && b.created_by_name ? ` · ${b.created_by_name}` : ''}
+                    {b.note ? ` · ${b.note}` : ''}
+                  </div>
+                </div>
+                <span className="tag pending">open</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="card">
         <div className="row">

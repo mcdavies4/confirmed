@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED = ['/dashboard', '/onboarding', '/sale', '/staff', '/reports', '/sign'];
+const PROTECTED = ['/dashboard', '/onboarding', '/sale', '/staff', '/reports', '/sign', '/bill', '/items'];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });

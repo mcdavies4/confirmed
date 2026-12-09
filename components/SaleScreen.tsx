@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { announcePayment, audioReady, primeAudio } from '@/lib/sound';
 import { naira, shortName, spokenAmount, type Sale } from '@/lib/format';
+import QR from '@/components/QR';
 
 export type ShopIdentity = { businessName: string; code: string; settleName: string; settleBank: string; last4: string };
 
-function ShopStrip({ shop }: { shop: ShopIdentity }) {
+export function ShopStrip({ shop }: { shop: ShopIdentity }) {
   return (
     <div className="shop-strip">
       <div>
@@ -204,6 +205,9 @@ export default function SaleScreen({
           <div className="row" style={{ gap: 8 }}>
             <button className="btn ghost" onClick={copy}>{copied ? 'Copied ✓' : 'Copy number'}</button>
             <button className="btn ghost" onClick={share}>Share link</button>
+          </div>
+          <div className="card center stack" style={{ alignItems: 'center', gap: 8 }}>
+            <QR path={`/pay/${sale.id}`} size={170} label="Customer scans to copy the account number into their bank app — no typos." />
           </div>
           <p className="small muted center" style={{ margin: 0 }}>
             Don&rsquo;t release goods until this screen turns green and your phone speaks.
