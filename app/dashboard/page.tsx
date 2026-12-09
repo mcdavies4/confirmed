@@ -49,6 +49,14 @@ export default async function Dashboard() {
 
   const list = (sales ?? []) as Sale[];
   const items = await activeItems(m.sellerId);
+  const { data: countersData } = await createAdmin()
+    .from('counters')
+    .select('id, name')
+    .eq('seller_id', m.sellerId)
+    .eq('active', true)
+    .not('paired_at', 'is', null)
+    .order('created_at');
+  const counters = countersData ?? [];
   let bq = supabase
     .from('bills')
     .select('id, total_kobo, note, created_at, created_by_name')
@@ -114,6 +122,7 @@ export default async function Dashboard() {
         cfg={pricingConfig()}
         showFees={isOwner}
         items={items.map(({ id, name, price_kobo }) => ({ id, name, price_kobo }))}
+        counters={counters}
       />
 
       {openBills.length > 0 && (

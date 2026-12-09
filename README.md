@@ -39,6 +39,26 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.8: Counter screens (customer-facing display)
+
+- **Pairing:** the owner goes to ⚙︎ Settings → **Add counter screen** and gets a one-time code (e.g. `K7P-4QX`,
+  valid for 15 minutes). On any Android phone or tablet, open `/counter` and enter the code. The device stores a
+  random token (only its SHA-256 hash is kept in the database). It has no staff login and sees only what a customer
+  could see.
+- **Choosing a screen:** cashiers pick a counter screen on the sale form. The choice is remembered on their phone and
+  picked automatically if there's only one screen. Creating a sale or split bill points that counter at it.
+- **Display:**
+  - **Idle:** "Pay by transfer here" and "Only pay to an account shown on this screen".
+  - **Sale:** large amount, bank, account number, countdown and a QR to `/pay/:id`.
+  - **Split bill:** progress bar and a QR to `/b/:id`.
+  - **Paid:** a green screen that speaks in the shop's voice language and shows a receipt QR for 30 seconds.
+  - **Rejected:** a red warning.
+- **Updates:** `/api/counter/state` is polled every 2.5s while a payment is open and every 8s when idle. Every 8th
+  poll asks Paystack directly, as a fallback if a webhook is missed.
+- **Device behaviour:** "Tap to start" unlocks sound, requests fullscreen and keeps the screen awake. If the
+  connection drops, the screen shows a "don't accept payment" warning.
+- **Owner controls:** Re-pair (unpairs the old device) or Remove at any time.
+
 ## v0.7: Receipts and settlement tracking
 
 - **Receipts** (`/r/:id`): a public page shown only for confirmed transfers. It shows the business, shop code, amount,
@@ -106,7 +126,7 @@ The risk: a cashier opens their own Confirmed business under your shop's name an
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`, `006_receipts_settlements.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`, `006_receipts_settlements.sql`, `007_counters.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.

@@ -4,6 +4,7 @@ import { apiMember } from '@/lib/membership';
 import { createSaleCharge } from '@/lib/createSale';
 import { priceCart } from '@/lib/items';
 import { getDeviceId, trackSaleDevice } from '@/lib/devices';
+import { showOnCounter } from '@/lib/counter';
 
 const MIN_KOBO = 100 * 100;
 const MAX_KOBO = 5_000_000 * 100;
@@ -55,6 +56,7 @@ export async function POST(request: Request) {
       deviceId,
     });
     await trackSaleDevice(deviceId, m, user.id);
+    await showOnCounter(body.counterId, m.sellerId, { saleId: sale.id });
     return NextResponse.json({ id: sale.id });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

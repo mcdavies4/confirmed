@@ -5,6 +5,7 @@ import OwnerTabs from '@/components/OwnerTabs';
 import SignOutButton from '@/components/SignOutButton';
 import SettingsForm from '@/components/SettingsForm';
 import EnableNotifications from '@/components/EnableNotifications';
+import CountersManager, { type CounterItem } from '@/components/CountersManager';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,12 @@ export default async function SettingsPage() {
     .eq('id', m.sellerId)
     .maybeSingle();
 
+  const { data: counters } = await createAdmin()
+    .from('counters')
+    .select('id, name, pair_code, pair_expires_at, paired_at, last_seen, active')
+    .eq('seller_id', m.sellerId)
+    .order('created_at');
+
   return (
     <main className="wrap stack">
       <div className="row">
@@ -23,6 +30,7 @@ export default async function SettingsPage() {
         <SignOutButton />
       </div>
       <OwnerTabs active="/settings" />
+      <CountersManager initial={(counters ?? []) as CounterItem[]} />
       <SettingsForm voice={asVoice(s?.voice_lang)} emailSummary={s?.email_summary ?? true} email={user.email ?? ''} />
       <EnableNotifications />
       <a href="/sign" className="card row small" style={{ textDecoration: 'none' }}>

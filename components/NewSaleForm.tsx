@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { primeAudio } from '@/lib/sound';
 import { breakdown, type PricingConfig } from '@/lib/pricing';
@@ -12,10 +12,12 @@ export default function NewSaleForm({
   cfg,
   showFees,
   items = [],
+  counters = [],
 }: {
   cfg: PricingConfig;
   showFees: boolean;
   items?: Item[];
+  counters?: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState('');
@@ -24,6 +26,19 @@ export default function NewSaleForm({
   const [busy, setBusy] = useState<'' | 'sale' | 'bill'>('');
   const [error, setError] = useState('');
   const [flash, setFlash] = useState('');
+  const [counterId, setCounterId] = useState('');
+
+  useEffect(() => {
+    let saved = '';
+    try { saved = localStorage.getItem('cf-counter') ?? ''; } catch {}
+    if (counters.some((c) => c.id === saved)) setCounterId(saved);
+    else if (counters.length === 1) setCounterId(counters[0].id);
+  }, [counters]);
+
+  function pickCounter(id: string) {
+    setCounterId(id);
+    try { localStorage.setItem('cf-counter', id); } catch {}
+  }
 
   const cartLines = useMemo(
     () => items.filter((i) => cart[i.id]).map((i) => ({ ...i, qty: cart[i.id] })),
@@ -49,8 +64,8 @@ export default function NewSaleForm({
     setBusy(kind);
     setError('');
     const payload = usingCart
-      ? { cart: cartLines.map((l) => ({ id: l.id, qty: l.qty })), note: note || null }
-      : { amount: value, note: note || null };
+      ? { cart: cartLines.map((l) => ({ id: l.id, qty: l.qty })), note: note || null, counterId: counterId || null }
+      : { amount: value, note: note || null, counterId: counterId || null };
     const res = await fetch(kind === 'sale' ? '/api/sales' : '/api/bills', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -100,7 +115,22 @@ export default function NewSaleForm({
         submit('sale');
       }}
     >
-      <label htmlFor="amt" style={{ margin: 0 }}>New sale</label>
+      <div className="row">
+        <label htmlFor="amt" style={{ margin: 0 }}>New sale</label>
+        {counters.length > 0 && (
+          <select
+            aria-label="Counter screen"
+            value={counterId}
+            onChange={(e) => pickCounter(e.target.value)}
+            style={{ width: 'auto', padding: '6px 10px', fontSize: 14 }}
+          >
+            <option value="">No counter screen</option>
+            {counters.map((c) => (
+              <option key={c.id} value={c.id}>🖥️ {c.name}</option>
+            ))}
+          </select>
+        )}
+      </div>
 
       {items.length > 0 && (
         <div className="item-grid">

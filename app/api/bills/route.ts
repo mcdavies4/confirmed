@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { apiMember } from '@/lib/membership';
 import { priceCart } from '@/lib/items';
+import { showOnCounter } from '@/lib/counter';
 
 const MIN_KOBO = 100 * 100;
 const MAX_KOBO = 5_000_000 * 100;
@@ -47,5 +48,6 @@ export async function POST(request: Request) {
     .select('id')
     .single();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  await showOnCounter(body.counterId, m.sellerId, { billId: data.id });
   return NextResponse.json({ id: data.id });
 }
