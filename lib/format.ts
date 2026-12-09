@@ -60,6 +60,7 @@ export type Sale = {
   created_at: string;
   created_by: string | null;
   created_by_name: string | null;
+  settled_at?: string | null;
 };
 
 /** "2026-12-08" for today in Lagos. */

@@ -39,6 +39,21 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.7: Receipts and settlement tracking
+
+- **Receipts** (`/r/:id`): a public page shown only for confirmed transfers. It shows the business, shop code, amount,
+  items, payer and bank, Lagos time and the Paystack reference, with save and print.
+  - The green paid screen has a receipt QR and a **Share receipt** button.
+  - The buyer's pay link and split-bill page show **View receipt** once their payment is confirmed.
+- **Money tab** (`/money`, owner only):
+  - **On its way to your bank:** confirmed transfers not yet paid out, after estimated fees.
+  - **Paid into your bank:** the last 21 days.
+  - **Payout list:** Paystack settlements with their status and number of sales.
+  - Data comes from Paystack's `GET /settlement?subaccount=` and `GET /settlement/:id/transactions`. Each sale gets
+    a `settlement_id` and `settled_at`, and shows a 🏦 badge on the dashboard.
+  - Syncs when the page opens (at most every 2 minutes), on **↻ Refresh**, and before the evening email. The email
+    now includes "Paystack paid ₦X into your bank today".
+
 ## v0.6: Daily till close, evening email, Pidgin voice
 
 - **Cash and POS:** the "💵 Paid cash" and "💳 Paid by POS" buttons on the sale form record non-transfer sales. Item buttons
@@ -91,7 +106,7 @@ The risk: a cashier opens their own Confirmed business under your shop's name an
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`, `006_receipts_settlements.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.

@@ -145,7 +145,7 @@ export default async function Dashboard() {
           </div>
           <div className="small muted" style={{ textAlign: 'right' }}>
             {paid.length} paid
-            {settle && (<><br />settles to {settle}</>)}
+            {settle && (<><br /><Link href="/money" style={{ color: 'inherit' }}>settles to {settle} →</Link></>)}
           </div>
         </div>
       </div>
@@ -169,7 +169,10 @@ export default async function Dashboard() {
                     {s.note ? ` · ${s.note}` : ''}
                   </div>
                 </div>
-                <span className={`tag ${s.status}`}>{s.status}</span>
+                <span className="row" style={{ gap: 6 }}>
+                  {isOwner && s.settled_at && <span className="tag bank" title="Paid into your bank">🏦</span>}
+                  <span className={`tag ${s.status}`}>{s.status}</span>
+                </span>
               </Link>
             ))}
           </div>

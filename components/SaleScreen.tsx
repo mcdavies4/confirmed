@@ -131,7 +131,21 @@ export default function SaleScreen({
         <div style={{ opacity: 0.85, fontSize: 15, fontWeight: 700 }}>
           {shop.businessName} · code {shop.code}
         </div>
-        <div style={{ opacity: 0.8, fontSize: 14, marginBottom: 16 }}>Ref {sale.reference}</div>
+        <div style={{ opacity: 0.8, fontSize: 14, marginBottom: 8 }}>Ref {sale.reference}</div>
+        <div className="receipt-qr">
+          <QR path={`/r/${sale.id}`} size={120} />
+          <div style={{ fontWeight: 700, fontSize: 14, maxWidth: 150, textAlign: 'left' }}>Customer scans for their receipt</div>
+        </div>
+        <button
+          className="btn ghost"
+          onClick={async () => {
+            const url = `${window.location.origin}/r/${sale.id}`;
+            if (navigator.share) await navigator.share({ title: 'Payment receipt', url }).catch(() => {});
+            else await navigator.clipboard?.writeText(url).catch(() => {});
+          }}
+        >
+          Share receipt
+        </button>
         <button
           className="btn"
           onClick={() => {

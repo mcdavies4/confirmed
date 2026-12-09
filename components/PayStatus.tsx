@@ -18,7 +18,12 @@ export default function PayStatus({ id, initial }: { id: string; initial: string
   }, [id, status]);
 
   if (status === 'paid') {
-    return <div className="card center" style={{ background: 'var(--green)', color: 'var(--green-ink)', fontWeight: 800, fontSize: 20 }}>✓ Payment received. Thank you!</div>;
+    return (
+      <div className="stack">
+        <div className="card center" style={{ background: 'var(--green)', color: 'var(--green-ink)', fontWeight: 800, fontSize: 20 }}>✓ Payment received. Thank you!</div>
+        <a href={`/r/${id}`} className="btn ghost">View receipt</a>
+      </div>
+    );
   }
   if (status === 'expired' || status === 'failed') {
     return <div className="error center">This payment link has expired. Ask the seller for a new one.</div>;

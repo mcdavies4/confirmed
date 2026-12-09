@@ -19,6 +19,7 @@ export type DaySummary = {
   closes: { name: string; expected: number; counted: number; diff: number }[];
   notClosed: string[];
   topItems: { name: string; qty: number; kobo: number }[];
+  settledKobo: number;
 };
 
 export async function buildDaySummary(sellerId: string, date: string): Promise<DaySummary | null> {
@@ -27,11 +28,12 @@ export async function buildDaySummary(sellerId: string, date: string): Promise<D
   const { data: seller } = await admin.from('sellers').select('business_name, shop_code').eq('id', sellerId).maybeSingle();
   if (!seller) return null;
 
-  const [{ data: sales }, { data: entries }, { data: closes }, { data: bills }] = await Promise.all([
+  const [{ data: sales }, { data: entries }, { data: closes }, { data: bills }, { data: payouts }] = await Promise.all([
     admin.from('sales').select('status, amount_kobo, paid_amount_kobo, created_by_name, items, bill_id').eq('seller_id', sellerId).gte('created_at', r.start).lt('created_at', r.end),
     admin.from('till_entries').select('kind, amount_kobo, created_by_name, items').eq('seller_id', sellerId).gte('created_at', r.start).lt('created_at', r.end),
     admin.from('closes').select('staff_name, expected_cash_kobo, counted_cash_kobo, difference_kobo').eq('seller_id', sellerId).eq('business_date', r.date),
     admin.from('bills').select('status, items').eq('seller_id', sellerId).gte('created_at', r.start).lt('created_at', r.end),
+    admin.from('settlements').select('effective_amount_kobo, total_amount_kobo').eq('seller_id', sellerId).eq('status', 'success').gte('settlement_date', r.start).lt('settlement_date', r.end),
   ]);
 
   const people = new Map<string, { name: string; transfer: number; cash: number; pos: number }>();
@@ -87,6 +89,7 @@ export async function buildDaySummary(sellerId: string, date: string): Promise<D
       diff: c.difference_kobo,
     })),
     notClosed: [...people.keys()].filter((n) => !closedNames.has(n)),
+    settledKobo: (payouts ?? []).reduce((t, p) => t + (p.effective_amount_kobo ?? p.total_amount_kobo ?? 0), 0),
     topItems: [...items.entries()].map(([name, t]) => ({ name, ...t })).sort((a, b) => b.kobo - a.kobo).slice(0, 5),
   };
 }
@@ -130,6 +133,7 @@ export function renderSummaryEmail(s: DaySummary, appUrl: string) {
     <div style="font-size:34px;font-weight:900;letter-spacing:-0.02em">${naira(total)}</div>
     <div style="font-size:14px;color:#374151">Transfers ${naira(s.transferKobo)} (${s.transferCount}) · Cash ${naira(s.cashKobo)} · POS ${naira(s.posKobo)}</div>
   </div>
+  ${s.settledKobo ? `<div style="font-size:14px;margin:-6px 0 18px">🏦 Paystack paid <b>${naira(s.settledKobo)}</b> into your bank today.</div>` : ''}
   ${warnings.length ? `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px 14px;margin-bottom:18px;font-size:14px">${warnings.map((w) => `⚠️ ${w}`).join('<br>')}</div>` : ''}
   ${people ? `<h3 style="font-size:15px;margin:0 0 6px">By person</h3><table style="width:100%;border-collapse:collapse;margin-bottom:18px"><tr><th style="${th}">Name</th><th style="${th}">Transfers</th><th style="${th}">Cash</th><th style="${th}">POS</th></tr>${people}</table>` : ''}
   ${closes ? `<h3 style="font-size:15px;margin:0 0 6px">Till close (cash)</h3><table style="width:100%;border-collapse:collapse;margin-bottom:18px"><tr><th style="${th}">Name</th><th style="${th}">Expected</th><th style="${th}">Counted</th><th style="${th}">Result</th></tr>${closes}</table>` : ''}

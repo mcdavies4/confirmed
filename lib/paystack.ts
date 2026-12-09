@@ -114,3 +114,38 @@ export async function verifyTransaction(reference: string) {
   const r = await ps<VerifiedTransaction>(`/transaction/verify/${encodeURIComponent(reference)}`);
   return r.data;
 }
+
+// ---------- Settlements (v0.7) ----------
+
+export async function fetchSubaccount(code: string) {
+  const r = await ps<{ id: number; subaccount_code: string }>(`/subaccount/${encodeURIComponent(code)}`);
+  return r.data;
+}
+
+export type PaystackSettlement = {
+  id: number;
+  status: string; // success | processing | pending | failed
+  total_amount?: number;
+  effective_amount?: number;
+  total_fees?: number;
+  settlement_date?: string | null;
+  createdAt?: string;
+};
+
+export async function listSettlements(o: { subaccount: number | string; from: string; perPage?: number; page?: number }) {
+  const q = new URLSearchParams({
+    subaccount: String(o.subaccount),
+    from: o.from,
+    perPage: String(o.perPage ?? 50),
+    page: String(o.page ?? 1),
+  });
+  const r = await ps<PaystackSettlement[]>(`/settlement?${q}`);
+  return r.data ?? [];
+}
+
+export async function listSettlementTransactions(settlementId: number, page = 1, perPage = 100) {
+  const r = await ps<{ reference: string; status: string; amount: number }[]>(
+    `/settlement/${settlementId}/transactions?perPage=${perPage}&page=${page}`
+  );
+  return r.data ?? [];
+}

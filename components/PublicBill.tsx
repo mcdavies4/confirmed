@@ -123,8 +123,11 @@ export default function PublicBill({
 
       {part ? (
         part.status === 'paid' ? (
-          <div className="card center" style={{ background: 'var(--green)', color: 'var(--green-ink)', fontWeight: 800, fontSize: 20 }}>
-            ✓ Your {naira(part.amount_kobo)} is received. Thank you!
+          <div className="stack">
+            <div className="card center" style={{ background: 'var(--green)', color: 'var(--green-ink)', fontWeight: 800, fontSize: 20 }}>
+              ✓ Your {naira(part.amount_kobo)} is received. Thank you!
+            </div>
+            <a href={`/r/${part.id}`} className="btn ghost">View my receipt</a>
           </div>
         ) : part.status === 'pending' ? (
           <div className="card pay-box stack" style={{ gap: 6 }}>

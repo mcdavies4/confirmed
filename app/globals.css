@@ -101,8 +101,8 @@ input:focus, select:focus { border-color: var(--green); }
 .steps li::before { content: counter(s); flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
 
 /* Owner nav */
-.tabs { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
-.tab { flex: 1; text-align: center; padding: 10px 0; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 15px; color: var(--muted); }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+.tab { flex: 1 0 auto; text-align: center; padding: 10px 12px; white-space: nowrap; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 15px; color: var(--muted); }
 .tab.active { background: var(--panel-2); color: var(--text); }
 
 /* Reports table */
@@ -191,3 +191,22 @@ input:focus, select:focus { border-color: var(--green); }
 .switch.on { background: rgba(34,197,94,.25); border-color: var(--green); }
 .switch.on span { transform: translateX(22px); background: var(--green); }
 .tab { font-size: 14px; }
+
+/* v0.7 receipts */
+.tag.bank { background: rgba(96,165,250,.15); padding: 3px 6px; }
+.receipt-qr { display: flex; align-items: center; gap: 12px; background: #fff; color: #000; border-radius: 14px; padding: 8px 14px 8px 8px; margin: 4px 0 10px; }
+.receipt-qr .qr { padding: 0; }
+.receipt-page { min-height: 100dvh; background: #eef2ef; padding: 18px 12px; }
+.receipt { background: #fff; color: #0b1f17; max-width: 420px; margin: 0 auto; border-radius: 18px; padding: 24px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.08); font-family: ui-sans-serif, system-ui, sans-serif; }
+.r-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px dashed #cbd5d0; padding-bottom: 12px; margin-bottom: 16px; }
+.r-brand { font-weight: 900; color: #15803d; }
+.r-verified { font-size: 12px; font-weight: 700; color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 4px 8px; border-radius: 999px; }
+.r-biz { font-size: 22px; font-weight: 900; }
+.r-muted { color: #6b7280; font-size: 14px; }
+.r-amount { font-size: 44px; font-weight: 900; letter-spacing: -0.03em; margin: 16px 0 2px; }
+.r-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 15px; }
+.r-table td { padding: 8px 0; border-bottom: 1px solid #eef2ef; }
+.r-num { text-align: right; font-weight: 700; }
+.r-mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.r-foot { margin-top: 18px; font-size: 12px; color: #6b7280; }
+@media print { .receipt-page { background: #fff; padding: 0; } .receipt { box-shadow: none; } }
