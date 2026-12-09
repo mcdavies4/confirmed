@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { announcePayment, audioReady, primeAudio } from '@/lib/sound';
-import { naira, shortName, spokenAmount } from '@/lib/format';
+import { naira, shortName } from '@/lib/format';
+import { saidBillComplete, saidBillProgress, type VoiceLang } from '@/lib/voice';
 import type { BillSummary, BillPart } from '@/lib/bills';
 import QR from '@/components/QR';
 import { ShopStrip, type ShopIdentity } from '@/components/SaleScreen';
@@ -13,10 +14,12 @@ export default function BillScreen({
   initial,
   shop,
   allowSimulate,
+  voice = 'en',
 }: {
   initial: BillSummary;
   shop: ShopIdentity;
   allowSimulate: boolean;
+  voice?: VoiceLang;
 }) {
   const router = useRouter();
   const [s, setS] = useState(initial);
@@ -68,17 +71,16 @@ export default function BillScreen({
     newly.forEach((p) => seen.current.add(p.id));
     if (s.bill.status === 'paid' && !doneAnnounced.current) {
       doneAnnounced.current = true;
-      announcePayment(`Bill complete. ${spokenAmount(s.bill.total_kobo)} received.`);
+      announcePayment(saidBillComplete(s.bill.total_kobo, voice));
     } else if (newly.length) {
       const p = newly[newly.length - 1];
-      const from = p.payer_name ? ` from ${shortName(p.payer_name)}` : '';
-      announcePayment(`${spokenAmount(p.paid_amount_kobo ?? p.amount_kobo)} received${from}. ${spokenAmount(s.remainingKobo)} left.`);
+      announcePayment(saidBillProgress(p.paid_amount_kobo ?? p.amount_kobo, p.payer_name, s.remainingKobo, voice));
     }
     if (active) {
       const a = s.parts.find((p) => p.id === active.id);
       if (a && a.status !== 'pending') setActive(null);
     }
-  }, [s, active]);
+  }, [s, active, voice]);
 
   async function addPayer(amountNaira: number) {
     primeAudio();

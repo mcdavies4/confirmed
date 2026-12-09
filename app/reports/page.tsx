@@ -4,6 +4,7 @@ import { lagosDayRange, naira, shortName, timeLagos, todayLagosISODate, type Sal
 import SignOutButton from '@/components/SignOutButton';
 import DatePicker from '@/components/DatePicker';
 import OwnerTabs from '@/components/OwnerTabs';
+import ReopenClose from '@/components/ReopenClose';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,23 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
     .gte('created_at', start)
     .lt('created_at', end);
   (paidBills ?? []).forEach((b) => addSnaps(b.items as Snap[] | null));
+  const { data: tillData } = await supabase
+    .from('till_entries')
+    .select('kind, amount_kobo, created_by_name, items')
+    .eq('seller_id', m.sellerId)
+    .gte('created_at', start)
+    .lt('created_at', end);
+  const till = tillData ?? [];
+  till.forEach((e) => addSnaps(e.items as Snap[] | null));
+  const cashTotal = till.filter((e) => e.kind === 'cash').reduce((t, e) => t + e.amount_kobo, 0);
+  const posTotal = till.filter((e) => e.kind === 'pos').reduce((t, e) => t + e.amount_kobo, 0);
+  const { data: closes } = await supabase
+    .from('closes')
+    .select('id, staff_name, transfer_kobo, cash_kobo, pos_kobo, float_kobo, expected_cash_kobo, counted_cash_kobo, difference_kobo, note, created_at')
+    .eq('seller_id', m.sellerId)
+    .eq('business_date', date)
+    .order('created_at');
+
   const topItems = [...itemTotals.entries()].sort((a, b) => b[1].kobo - a[1].kobo).slice(0, 15);
   const total = rows.reduce((t, r) => t + r.paidKobo, 0);
   const unpaid = sales.filter((s) => s.status !== 'paid').length;
@@ -79,6 +97,39 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <div className="small muted">
           {sales.length - unpaid} paid · {unpaid} not paid (expired, failed or still open)
         </div>
+        <div className="small" style={{ marginTop: 6 }}>
+          + Cash <b>{naira(cashTotal)}</b> · POS <b>{naira(posTotal)}</b> · All takings <b>{naira(total + cashTotal + posTotal)}</b>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="small muted" style={{ marginBottom: 8 }}>Till close</div>
+        {(closes ?? []).length === 0 ? (
+          <p className="small muted" style={{ margin: 0 }}>Nobody has closed their till for this day yet.</p>
+        ) : (
+          <div className="list">
+            {(closes ?? []).map((c) => (
+              <div key={c.id} className="list-item" style={{ alignItems: 'flex-start' }}>
+                <div className="small" style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 15 }}>{c.staff_name || 'Owner'}</div>
+                  <div className="muted">
+                    Transfers {naira(c.transfer_kobo)} · POS {naira(c.pos_kobo)} · Cash {naira(c.cash_kobo)}
+                  </div>
+                  <div className="muted">
+                    Drawer: expected {naira(c.expected_cash_kobo)} (float {naira(c.float_kobo)}) · counted {naira(c.counted_cash_kobo)}
+                  </div>
+                  {c.note && <div className="muted">“{c.note}”</div>}
+                </div>
+                <div className="stack" style={{ gap: 6, alignItems: 'flex-end', flexShrink: 0 }}>
+                  <span className={`tag ${c.difference_kobo === 0 ? 'paid' : c.difference_kobo < 0 ? 'failed' : 'pending'}`}>
+                    {c.difference_kobo === 0 ? 'balanced' : c.difference_kobo < 0 ? `${naira(-c.difference_kobo)} short` : `${naira(c.difference_kobo)} over`}
+                  </span>
+                  <ReopenClose id={c.id} name={c.staff_name || 'Owner'} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="card">

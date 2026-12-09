@@ -9,6 +9,8 @@ import { pricingConfig } from '@/lib/pricing';
 import { createAdmin } from '@/lib/supabase/admin';
 import OwnerTabs from '@/components/OwnerTabs';
 import { activeItems } from '@/lib/items';
+import { asVoice } from '@/lib/voice';
+import TillEntries from '@/components/TillEntries';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +63,17 @@ export default async function Dashboard() {
   const paid = list.filter((s) => s.status === 'paid');
   const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
 
-  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code').eq('id', m.sellerId).maybeSingle();
+  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code, voice_lang').eq('id', m.sellerId).maybeSingle();
+  let tq = supabase
+    .from('till_entries')
+    .select('id, kind, amount_kobo, note, created_at, created_by_name')
+    .eq('seller_id', m.sellerId)
+    .gte('created_at', startOfTodayLagos().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (!isOwner) tq = tq.eq('created_by', user.id);
+  const { data: tillData } = await tq;
+  const till = (tillData ?? []) as { id: string; kind: 'cash' | 'pos'; amount_kobo: number; note: string | null; created_at: string; created_by_name: string | null }[];
   const shopCode = shopRow?.shop_code ?? '';
 
   let settle = '';
@@ -96,7 +108,7 @@ export default async function Dashboard() {
         </Link>
       )}
       {isOwner && <EnableNotifications />}
-      {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} />}
+      {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
 
       <NewSaleForm
         cfg={pricingConfig()}
@@ -138,6 +150,8 @@ export default async function Dashboard() {
         </div>
       </div>
 
+      <TillEntries entries={till} isOwner={isOwner} />
+
       <div className="card">
         <div className="small muted" style={{ marginBottom: 4 }}>{isOwner ? 'Today’s sales' : 'Your sales today'}</div>
         {list.length === 0 ? (
@@ -161,6 +175,7 @@ export default async function Dashboard() {
           </div>
         )}
       </div>
+      <Link href="/close" className="btn ghost">🔒 Close my till for today</Link>
     </main>
   );
 }

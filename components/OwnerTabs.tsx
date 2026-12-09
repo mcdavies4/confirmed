@@ -5,6 +5,7 @@ const TABS = [
   { href: '/reports', label: 'Reports' },
   { href: '/items', label: 'Items' },
   { href: '/staff', label: 'Staff' },
+  { href: '/settings', label: '⚙︎' },
 ];
 
 export default function OwnerTabs({ active }: { active: string }) {

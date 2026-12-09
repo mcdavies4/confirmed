@@ -4,6 +4,7 @@ import { allowSimulate } from '@/lib/env';
 import type { Sale } from '@/lib/format';
 import SaleScreen from '@/components/SaleScreen';
 import { createAdmin } from '@/lib/supabase/admin';
+import { asVoice } from '@/lib/voice';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,7 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
 
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('business_name, shop_code, account_name, bank_name, account_number')
+    .select('business_name, shop_code, account_name, bank_name, account_number, voice_lang')
     .eq('id', sale.seller_id)
     .maybeSingle();
   const shop = {
@@ -28,5 +29,5 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
     last4: seller?.account_number?.slice(-4) ?? '',
   };
 
-  return <SaleScreen initial={sale as Sale} shop={shop} allowSimulate={allowSimulate()} />;
+  return <SaleScreen initial={sale as Sale} shop={shop} allowSimulate={allowSimulate()} voice={asVoice(seller?.voice_lang)} />;
 }

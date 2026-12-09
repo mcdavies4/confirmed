@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { announcePayment, audioReady, primeAudio } from '@/lib/sound';
-import { naira, shortName, spokenAmount, type Sale } from '@/lib/format';
+import { naira, shortName, type Sale } from '@/lib/format';
 import QR from '@/components/QR';
+import { saidReceived, type VoiceLang } from '@/lib/voice';
 
 export type ShopIdentity = { businessName: string; code: string; settleName: string; settleBank: string; last4: string };
 
@@ -29,10 +30,12 @@ export default function SaleScreen({
   initial,
   shop,
   allowSimulate,
+  voice = 'en',
 }: {
   initial: Sale;
   shop: ShopIdentity;
   allowSimulate: boolean;
+  voice?: VoiceLang;
 }) {
   const router = useRouter();
   const [sale, setSale] = useState<Sale>(initial);
@@ -84,11 +87,9 @@ export default function SaleScreen({
   useEffect(() => {
     if (sale.status === 'paid' && !announced.current) {
       announced.current = true;
-      const amount = spokenAmount(sale.paid_amount_kobo ?? sale.amount_kobo);
-      const from = sale.payer_name ? ` from ${shortName(sale.payer_name)}` : '';
-      announcePayment(`${amount} received${from}`);
+      announcePayment(saidReceived(sale.paid_amount_kobo ?? sale.amount_kobo, sale.payer_name, voice));
     }
-  }, [sale.status, sale.paid_amount_kobo, sale.amount_kobo, sale.payer_name]);
+  }, [sale.status, sale.paid_amount_kobo, sale.amount_kobo, sale.payer_name, voice]);
 
   const expiresMs = sale.expires_at ? Date.parse(sale.expires_at) - now : 0;
   const rejected = sale.status === 'failed';
@@ -142,10 +143,7 @@ export default function SaleScreen({
         </button>
         <button
           className="btn ghost"
-          onClick={() => {
-            const amount = spokenAmount(sale.paid_amount_kobo ?? sale.amount_kobo);
-            announcePayment(`${amount} received${sale.payer_name ? ` from ${shortName(sale.payer_name)}` : ''}`);
-          }}
+          onClick={() => announcePayment(saidReceived(sale.paid_amount_kobo ?? sale.amount_kobo, sale.payer_name, voice))}
         >
           🔊 Say it again
         </button>

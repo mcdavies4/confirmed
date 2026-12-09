@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { announcePayment, audioReady, primeAudio } from '@/lib/sound';
-import { naira, shortName, spokenAmount, type Sale } from '@/lib/format';
+import { naira, shortName, type Sale } from '@/lib/format';
+import { saidTakenBy, type VoiceLang } from '@/lib/voice';
 
 /** While the owner's dashboard is open: speak cashiers' payments and refresh totals live. */
-export default function OwnerLiveFeed({ sellerId, ownerId }: { sellerId: string; ownerId: string }) {
+export default function OwnerLiveFeed({ sellerId, ownerId, voice = 'en' }: { sellerId: string; ownerId: string; voice?: VoiceLang }) {
   const router = useRouter();
   const seen = useRef(new Set<string>());
   const [last, setLast] = useState<string>('');
@@ -28,8 +29,7 @@ export default function OwnerLiveFeed({ sellerId, ownerId }: { sellerId: string;
             // The owner's own sales already speak on the sale screen.
             if (s.created_by !== ownerId) {
               const amount = s.paid_amount_kobo ?? s.amount_kobo ?? 0;
-              const who = s.created_by_name ? `, taken by ${s.created_by_name}` : '';
-              announcePayment(`${spokenAmount(amount)} received${who}`);
+              announcePayment(saidTakenBy(amount, s.created_by_name, voice));
               setLast(
                 `${naira(amount)}${s.payer_name ? ` from ${shortName(s.payer_name)}` : ''}${s.created_by_name ? ` · ${s.created_by_name}` : ''}`
               );
@@ -42,7 +42,7 @@ export default function OwnerLiveFeed({ sellerId, ownerId }: { sellerId: string;
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [sellerId, ownerId, router]);
+  }, [sellerId, ownerId, router, voice]);
 
   return (
     <>

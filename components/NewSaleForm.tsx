@@ -23,6 +23,7 @@ export default function NewSaleForm({
   const [cart, setCart] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState<'' | 'sale' | 'bill'>('');
   const [error, setError] = useState('');
+  const [flash, setFlash] = useState('');
 
   const cartLines = useMemo(
     () => items.filter((i) => cart[i.id]).map((i) => ({ ...i, qty: cart[i.id] })),
@@ -61,6 +62,28 @@ export default function NewSaleForm({
       return setError(j.error || 'Could not create');
     }
     router.push(kind === 'sale' ? `/sale/${j.id}` : `/bill/${j.id}`);
+  }
+
+  async function record(kind: 'cash' | 'pos') {
+    const label = kind === 'cash' ? 'cash' : 'POS';
+    if (!confirm(`Record ₦${display} paid by ${label}?`)) return;
+    setBusy('sale');
+    setError('');
+    const payload = usingCart
+      ? { kind, cart: cartLines.map((l) => ({ id: l.id, qty: l.qty })), note: note || null }
+      : { kind, amount: value, note: note || null };
+    const res = await fetch('/api/till', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const j = await res.json();
+    setBusy('');
+    if (!res.ok) return setError(j.error || 'Could not record');
+    setFlash(`✓ Recorded ₦${display} ${label}`);
+    setTimeout(() => setFlash(''), 2500);
+    clear();
+    router.refresh();
   }
 
   function clear() {
@@ -164,6 +187,15 @@ export default function NewSaleForm({
       >
         {busy === 'bill' ? 'Opening bill…' : '👥 Split this bill between people'}
       </button>
+      <div className="row" style={{ gap: 8 }}>
+        <button type="button" className="btn ghost small" style={{ flex: 1 }} disabled={!!busy || value < 1} onClick={() => record('cash')}>
+          💵 Paid cash
+        </button>
+        <button type="button" className="btn ghost small" style={{ flex: 1 }} disabled={!!busy || value < 1} onClick={() => record('pos')}>
+          💳 Paid by POS
+        </button>
+      </div>
+      {flash && <div className="ok center">{flash}</div>}
     </form>
   );
 }

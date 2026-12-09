@@ -4,6 +4,7 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { allowSimulate } from '@/lib/env';
 import { completeBillIfPaid } from '@/lib/bills';
 import BillScreen from '@/components/BillScreen';
+import { asVoice } from '@/lib/voice';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
 
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('business_name, shop_code, account_name, bank_name, account_number')
+    .select('business_name, shop_code, account_name, bank_name, account_number, voice_lang')
     .eq('id', summary.bill.seller_id)
     .maybeSingle();
 
@@ -28,6 +29,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
     <BillScreen
       initial={summary}
       allowSimulate={allowSimulate()}
+      voice={asVoice(seller?.voice_lang)}
       shop={{
         businessName: seller?.business_name ?? '',
         code: seller?.shop_code ?? '',

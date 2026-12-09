@@ -39,6 +39,25 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.6: Daily till close, evening email, Pidgin voice
+
+- **Cash and POS:** the "💵 Paid cash" and "💳 Paid by POS" buttons on the sale form record non-transfer sales. Item buttons
+  work with them too. A cashier can undo their own entry within 10 minutes. The owner can remove any entry.
+- **Close my till** (`/close`):
+  - Totals are worked out on the server: confirmed transfers, POS and cash.
+  - The cashier enters their starting float and the cash they counted, and sees whether they're balanced, short or over.
+  - The owner gets a push with the result, e.g. "Aisha closed the till: ₦2,000 SHORT".
+  - One close per person per day. The owner can reopen it from Reports.
+  - Cash and POS can't be recorded after closing.
+- **Reports:** adds cash and POS totals, all takings, the till-close table, and items sold across all payment types.
+- **Evening email:** Vercel Cron runs at 21:00 UTC (22:00 Lagos) and calls `/api/cron/daily-summary`, which sends each
+  owner a summary through Resend: total takings, each person's transfers, cash and POS, till-close results, warnings
+  (expired sales, open bills, tills not closed) and top items.
+  - It's skipped on days with no activity.
+  - Owners can turn it off or "Send now" under ⚙︎ Settings.
+- **Voice:** under ⚙︎ Settings, choose English or Pidgin ("₦5,000 don land from Chidi"). It applies to every till and
+  the owner's phone.
+
 ## v0.5: QR codes, split bills, quick-sale items
 
 - **QR on every sale:** the customer scans it and `/pay/:id` opens on their phone with a **Copy account number**
@@ -72,7 +91,7 @@ The risk: a cashier opens their own Confirmed business under your shop's name an
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.
