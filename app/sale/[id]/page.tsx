@@ -24,9 +24,9 @@ export default async function SalePage({ params }: { params: Promise<{ id: strin
   const shop = {
     businessName: seller?.business_name ?? '',
     code: seller?.shop_code ?? '',
-    settleName: seller?.account_name ?? '',
-    settleBank: seller?.bank_name ?? '',
-    last4: seller?.account_number?.slice(-4) ?? '',
+    settleName: 'Bachs connected account',
+    settleBank: 'Bachs',
+    last4: '',
   };
 
   return <SaleScreen initial={sale as Sale} shop={shop} allowSimulate={allowSimulate()} voice={asVoice(seller?.voice_lang)} />;

@@ -1,11 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import { createAdmin } from '@/lib/supabase/admin';
-import { chargeBankTransfer } from '@/lib/paystack';
+import { createBankTransferCheckout } from '@/lib/bachs';
 import { newReference, type Sale } from '@/lib/format';
 import { pricingConfig, platformFee } from '@/lib/pricing';
 
-export type SellerForCharge = { id: string; business_name: string; subaccount_code: string };
+export type SellerForCharge = {
+  id: string;
+  business_name: string;
+  bachs_account_id: string | null;
+  bachs_bank_transfer_status?: string | null;
+  bachs_payouts_status?: string | null;
+  bachs_card_status?: string | null;
+};
 
-/** Creates a one-time Paystack transfer account and records the sale. Throws on failure. */
+/** Creates a Bachs-hosted NGN checkout for this exact sale. */
 export async function createSaleCharge(o: {
   seller: SellerForCharge;
   amountKobo: number;
@@ -16,30 +24,41 @@ export async function createSaleCharge(o: {
   billId?: string | null;
   items?: unknown;
 }): Promise<Sale> {
-  const reference = newReference();
-  const minutes = Number(process.env.SALE_EXPIRY_MINUTES ?? '30') || 30;
-  const expiresAt = new Date(Date.now() + minutes * 60_000).toISOString();
-  const domain = process.env.CUSTOMER_EMAIL_DOMAIN || 'confirmed.ng';
-  const cfg = pricingConfig();
-
-  const charge = await chargeBankTransfer({
-    email: `walkin+${reference.toLowerCase()}@${domain}`,
-    amountKobo: o.amountKobo,
-    reference,
-    subaccount: o.seller.subaccount_code,
-    bearer: cfg.feeBearer,
-    expiresAt,
-    transactionChargeKobo: platformFee(o.amountKobo, cfg),
-    metadata: { seller_id: o.seller.id, created_by: o.createdBy, cashier: o.createdByName, bill_id: o.billId ?? null },
-  });
-
-  if (!charge.account_number) {
-    throw new Error(charge.display_text || 'Paystack did not return an account number. Is Pay with Transfer enabled?');
+  if (!o.seller.bachs_account_id) throw new Error('This business has not connected its Bachs payment account. Ask the owner to finish Bachs setup in Settings.');
+  if (o.seller.bachs_bank_transfer_status !== 'active' || o.seller.bachs_payouts_status !== 'active') {
+    throw new Error('Bachs bank-transfer and payout capabilities must both be active before this business can accept payments. Complete merchant onboarding or contact Bachs support.');
   }
 
+  const saleId = randomUUID();
+  const reference = newReference();
+  const minutes = Math.min(30, Math.max(1, Number(process.env.SALE_EXPIRY_MINUTES ?? '30') || 30));
+  const expiresAt = new Date(Date.now() + minutes * 60_000).toISOString();
+  const cfg = pricingConfig();
+  const origin = process.env.APP_URL || 'https://confirmed-chi.vercel.app';
+  const checkout = await createBankTransferCheckout({
+    accountId: o.seller.bachs_account_id,
+    saleId,
+    reference,
+    amountKobo: o.amountKobo,
+    platformFeeKobo: platformFee(o.amountKobo, cfg),
+    successUrl: `${origin}/pay/${saleId}`,
+    cancelUrl: `${origin}/pay/${saleId}?cancelled=1`,
+    expiresInMinutes: minutes,
+    paymentMethodTypes: o.seller.bachs_card_status === 'active' ? ['NGN_BANK_TRANSFER', 'NGN_CARD'] : ['NGN_BANK_TRANSFER'],
+    metadata: {
+      confirmed_sale_id: saleId,
+      confirmed_seller_id: o.seller.id,
+      created_by: o.createdBy,
+      cashier: o.createdByName,
+      bill_id: o.billId ?? null,
+    },
+  });
+
+  if (!checkout.checkout_id || !checkout.checkout_url) throw new Error('Bachs did not return a valid checkout session.');
   const { data, error } = await createAdmin()
     .from('sales')
     .insert({
+      id: saleId,
       seller_id: o.seller.id,
       created_by: o.createdBy,
       created_by_name: o.createdByName,
@@ -50,10 +69,13 @@ export async function createSaleCharge(o: {
       note: o.note,
       reference,
       status: 'pending',
-      pay_bank: charge.bank?.name ?? 'Bank',
-      pay_account_number: charge.account_number,
-      pay_account_name: charge.account_name ?? o.seller.business_name,
-      expires_at: charge.account_expires_at ?? expiresAt,
+      pay_bank: null,
+      pay_account_number: null,
+      pay_account_name: null,
+      expires_at: checkout.expires_at ?? expiresAt,
+      alt_reference: reference,
+      alt_checkout_url: checkout.checkout_url,
+      bachs_checkout_id: checkout.checkout_id,
     })
     .select('*')
     .single();

@@ -187,8 +187,8 @@ export default function NewSaleForm({
         const b = breakdown(Math.round(value * 100), cfg);
         return (
           <div className="small muted center" style={{ marginTop: -4 }}>
-            You receive <b style={{ color: 'var(--green)' }}>{naira(b.sellerKobo)}</b>
-            {' '}· Paystack {naira(b.paystackKobo)} · Confirmed {naira(b.platformKobo)}
+            Proceeds before Bachs processing fee <b style={{ color: 'var(--green)' }}>{naira(b.sellerBeforeBachsKobo)}</b>
+            {' '}· Confirmed {naira(b.platformKobo)} · Bachs fee varies by payment method/account
           </div>
         );
       })()}

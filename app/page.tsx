@@ -11,7 +11,6 @@ export default async function Home() {
   if (user) redirect('/dashboard');
 
   const cfg = pricingConfig();
-  const sellerPaysPaystack = cfg.feeBearer === 'subaccount';
 
   return (
     <>
@@ -20,15 +19,15 @@ export default async function Home() {
         <div className="brand"><span className="dot" /> Confirmed</div>
         <h1>No more fake alerts.</h1>
         <p>
-          Every sale gets its own account number. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
-          only when the money has truly landed. Screenshots and SMS can&rsquo;t fool it.
+          Every sale gets its own secure bank-transfer checkout. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
+          only after Bachs confirms the payment. Screenshots and SMS can&rsquo;t fool it.
         </p>
 
         <div className="card" style={{ margin: '22px 0' }}>
           <ol className="steps">
             <li>Your cashier types the amount and taps <b>Create sale</b>.</li>
-            <li>Customer transfers to the account number on the screen — or scans to pay by card or USSD.</li>
-            <li>The phone chimes and speaks. You get an alert wherever you are. Money settles to your own bank.</li>
+            <li>Customer scans the QR or opens the payment link, then pays by bank transfer or card where Bachs has enabled it for that merchant.</li>
+            <li>The phone chimes and speaks. You get an alert wherever you are. Eligible funds are paid out to your approved bank destination through Bachs.</li>
           </ol>
         </div>
 
@@ -50,12 +49,9 @@ export default async function Home() {
               </div>
             </div>
             <div className="card price-card">
-              <div className="small muted">Paystack (payment processing)</div>
-              <div className="price">{cfg.paystackPercent}% + {naira(cfg.paystackFlatKobo)}</div>
-              <div className="small muted">
-                {naira(cfg.paystackFlatKobo)} waived under {naira(cfg.paystackFlatWaiverUnderKobo)} · capped at {naira(cfg.paystackCapKobo)}
-                {!sellerPaysPaystack && <><br /><b>Paid by Confirmed</b></>}
-              </div>
+              <div className="small muted">Bachs processing fee</div>
+              <div className="price">Account-specific</div>
+              <div className="small muted">Varies by payment method and merchant agreement</div>
             </div>
           </div>
 
@@ -63,17 +59,16 @@ export default async function Home() {
 
           <div className="card small stack" style={{ gap: 8 }}>
             <b>What every payment gets you</b>
-            <span>✓ A fresh account number just for that sale — no mix-ups, no guessing who paid</span>
+            <span>✓ A unique checkout for every sale, with a fixed amount and expiry</span>
             <span>✓ Green screen + spoken alert only after the bank confirms the money</span>
-            <span>✓ Payer&rsquo;s name and bank on every receipt</span>
+            <span>✓ Payer details on receipts when supplied by the sending bank</span>
             <span>✓ Instant alert on the owner&rsquo;s phone, with which cashier took it</span>
             <span>✓ Daily report per cashier + CSV download</span>
-            <span>✓ Money settles straight to your own bank account — we never hold it</span>
+            <span>✓ Your proceeds stay in your Bachs connected account and can be paid out to your approved bank destination</span>
           </div>
 
           <p className="small muted" style={{ margin: 0 }}>
-            Paystack&rsquo;s fee is Paystack&rsquo;s published rate for local Nigerian payments and goes to Paystack,
-            not to us. Your customer pays exactly the sale amount — no extra charge to them.
+            Bachs processing charges are separate from Confirmed&rsquo;s platform fee and vary by payment method and connected account. They are deducted from the merchant’s proceeds, not added to the customer’s bill. Confirm your actual rates with Bachs.
           </p>
         </section>
 

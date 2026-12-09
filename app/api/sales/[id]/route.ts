@@ -14,11 +14,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (sale.status === 'pending') {
     // 2-minute grace so a transfer already in flight still counts.
     const pastExpiry = !!sale.expires_at && Date.parse(sale.expires_at) + 120_000 < Date.now();
-    const askPaystack = new URL(request.url).searchParams.get('verify') === '1';
+    const askBachs = new URL(request.url).searchParams.get('verify') === '1';
 
-    // Fallback if the webhook is late or lost: ask Paystack directly (throttled by the client),
+    // Fallback if the webhook is late or lost: ask Bachs directly (throttled by the client),
     // and always once more before declaring a sale expired.
-    if (askPaystack || pastExpiry) {
+    if (askBachs || pastExpiry) {
       try {
         const result = await settleSale(sale);
         if (result !== 'pending') {
@@ -26,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
           return NextResponse.json({ sale: fresh ?? sale }, { headers: { 'Cache-Control': 'no-store' } });
         }
       } catch {
-        // Paystack unreachable — keep waiting, don't expire on a network error.
+        // Bachs unreachable — keep waiting, don't expire on a network error.
         return NextResponse.json({ sale }, { headers: { 'Cache-Control': 'no-store' } });
       }
     }

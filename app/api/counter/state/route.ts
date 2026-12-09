@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     counter: counter.name,
     business: seller?.business_name ?? '',
     code: seller?.shop_code ?? '',
-    settleName: seller?.account_name ?? '',
+    settleName: 'Bachs connected account',
     voice: asVoice(seller?.voice_lang),
   };
 

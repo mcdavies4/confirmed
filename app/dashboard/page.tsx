@@ -179,7 +179,6 @@ export default async function Dashboard() {
                   </div>
                 </div>
                 <span className="row" style={{ gap: 6 }}>
-                  {isOwner && s.settled_at && <span className="tag bank" title="Paid into your bank">🏦</span>}
                   <span className={`tag ${s.status}`}>{s.status}</span>
                 </span>
               </Link>

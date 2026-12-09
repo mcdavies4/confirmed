@@ -27,6 +27,7 @@ export type BillPart = {
   pay_bank: string | null;
   pay_account_number: string | null;
   pay_account_name: string | null;
+  alt_checkout_url?: string | null;
   created_at: string;
 };
 
@@ -59,7 +60,7 @@ export function summarise(bill: Bill, parts: BillPart[]): BillSummary {
 }
 
 const PART_COLS =
-  'id, amount_kobo, paid_amount_kobo, status, expires_at, payer_name, reference, pay_bank, pay_account_number, pay_account_name, created_at';
+  'id, amount_kobo, paid_amount_kobo, status, expires_at, payer_name, reference, pay_bank, pay_account_number, pay_account_name, alt_checkout_url, created_at';
 
 export async function billSummary(billId: string): Promise<BillSummary | null> {
   const admin = createAdmin();

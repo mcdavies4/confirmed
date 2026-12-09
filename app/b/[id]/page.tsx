@@ -24,7 +24,7 @@ export default async function PublicBillPage({ params }: { params: Promise<{ id:
       billId={id}
       business={seller?.business_name ?? 'Pay your share'}
       shopCode={seller?.shop_code ?? ''}
-      settleName={seller?.account_name ?? ''}
+      settleName={'Bachs connected account'}
       initial={{
         total_kobo: s.bill.total_kobo,
         status: s.stale && s.bill.status === 'open' ? 'closed' : s.bill.status,

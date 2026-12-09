@@ -50,5 +50,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|counter.webmanifest|icon-180.png|icon-192.png|icon-512.png|api/paystack|api/cron).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|sw.js|manifest.webmanifest|counter.webmanifest|icon-180.png|icon-192.png|icon-512.png|api/webhooks/bachs|api/cron).*)'],
 };

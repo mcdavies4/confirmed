@@ -18,9 +18,9 @@ export function ShopStrip({ shop }: { shop: ShopIdentity }) {
         <div className="shop-code">{shop.code}</div>
       </div>
       <div style={{ textAlign: 'right', minWidth: 0 }}>
-        <div className="small muted">Settles to</div>
-        <div style={{ fontWeight: 800 }}>{shop.settleName}</div>
-        <div className="small muted">{shop.settleBank} ••{shop.last4}</div>
+        <div className="small muted">Payment provider</div>
+        <div style={{ fontWeight: 800 }}>Bachs</div>
+        <div className="small muted">Payouts go to your approved destination</div>
       </div>
     </div>
   );
@@ -41,7 +41,6 @@ export default function SaleScreen({
   const [sale, setSale] = useState<Sale>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [soundOn, setSoundOn] = useState(true);
-  const [copied, setCopied] = useState(false);
   const announced = useRef(initial.status === 'paid');
 
   useEffect(() => setSoundOn(audioReady()), []);
@@ -97,16 +96,10 @@ export default function SaleScreen({
   const mm = Math.max(0, Math.floor(expiresMs / 60000));
   const ss = Math.max(0, Math.floor((expiresMs % 60000) / 1000));
 
-  async function copy() {
-    if (!sale.pay_account_number) return;
-    await navigator.clipboard?.writeText(sale.pay_account_number).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  }
 
   async function share() {
     const url = `${window.location.origin}/pay/${sale.id}`;
-    const text = `Pay ${naira(sale.amount_kobo)} to ${sale.pay_bank} ${sale.pay_account_number} (${sale.pay_account_name})`;
+    const text = `Pay ${naira(sale.amount_kobo)} securely for ${shop.businessName} using this Confirmed payment link.`;
     if (navigator.share) await navigator.share({ title: 'Payment details', text, url }).catch(() => {});
     else await navigator.clipboard?.writeText(`${text}\n${url}`).catch(() => {});
   }
@@ -132,6 +125,7 @@ export default function SaleScreen({
           {shop.businessName} · code {shop.code}
         </div>
         <div style={{ opacity: 0.8, fontSize: 14, marginBottom: 8 }}>Ref {sale.reference}</div>
+        {sale.bachs_fee_kobo != null && <div style={{ opacity: 0.85, fontSize: 13, marginBottom: 8 }}>Bachs processing fee: {naira(sale.bachs_fee_kobo)} {sale.bachs_fee_currency ?? 'NGN'}{sale.bachs_fee_paid_by ? ` · paid by ${sale.bachs_fee_paid_by}` : ''}</div>}
         <div className="receipt-qr">
           <QR path={`/r/${sale.id}`} size={120} />
           <div style={{ fontWeight: 700, fontSize: 14, maxWidth: 150, textAlign: 'left' }}>Customer scans for their receipt</div>
@@ -193,14 +187,11 @@ export default function SaleScreen({
       <ShopStrip shop={shop} />
 
       <div className="card pay-box">
-        <div className="muted small">Customer should transfer exactly</div>
+        <div className="muted small">Customer should pay exactly</div>
         <div className="pay-amount">{naira(sale.amount_kobo)}</div>
-        <div className="muted small" style={{ marginTop: 14 }}>to</div>
-        <div className="bank">{sale.pay_bank}</div>
-        <div className="acct" onClick={copy} style={{ cursor: 'pointer' }}>
-          {sale.pay_account_number?.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}
-        </div>
-        <div className="muted">{sale.pay_account_name}</div>
+        <div className="muted small" style={{ marginTop: 14 }}>Payment instructions</div>
+        <div className="bank">Secure Bachs checkout</div>
+        <div className="muted">The customer opens the checkout to see available payment methods and, for bank transfer, the unique account details for this sale.</div>
         {sale.note && <div className="small muted" style={{ marginTop: 10 }}>“{sale.note}”</div>}
       </div>
 
@@ -215,15 +206,15 @@ export default function SaleScreen({
       ) : (
         <>
           <div className="row" style={{ gap: 8 }}>
-            <button className="btn ghost" onClick={copy}>{copied ? 'Copied ✓' : 'Copy number'}</button>
-            <button className="btn ghost" onClick={share}>Share link</button>
+            <a className="btn" href={sale.alt_checkout_url ?? `/pay/${sale.id}`} target="_blank" rel="noreferrer">Open secure checkout</a>
+            <button className="btn ghost" onClick={share}>Share payment link</button>
           </div>
           <div className="card center stack" style={{ alignItems: 'center', gap: 8 }}>
-            <QR path={`/pay/${sale.id}`} size={170} label="Customer scans to pay by transfer, card or USSD on their own phone." />
+            <QR path={`/pay/${sale.id}`} size={170} label="Customer scans to open the secure Bachs checkout." />
           </div>
           <p className="small muted center" style={{ margin: 0 }}>
             Don&rsquo;t release goods until this screen turns green and your phone speaks.
-            <br />Screenshots and SMS alerts don&rsquo;t count.
+            <br />Only the signed Bachs confirmation counts. Screenshots and SMS alerts don&rsquo;t count.
           </p>
         </>
       )}

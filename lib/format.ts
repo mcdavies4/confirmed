@@ -61,6 +61,12 @@ export type Sale = {
   created_by: string | null;
   created_by_name: string | null;
   settled_at?: string | null;
+  alt_checkout_url?: string | null;
+  bachs_checkout_id?: string | null;
+  bachs_payment_id?: string | null;
+  bachs_fee_kobo?: number | null;
+  bachs_fee_currency?: string | null;
+  bachs_fee_paid_by?: string | null;
 };
 
 /** "2026-12-08" for today in Lagos. */

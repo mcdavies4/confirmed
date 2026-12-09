@@ -49,7 +49,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
       <div className="receipt">
         <div className="r-head">
           <div className="r-brand">✓ Confirmed</div>
-          <div className="r-verified">Payment verified by Paystack</div>
+          <div className="r-verified">Payment verified by Bachs</div>
         </div>
         <div className="r-biz">{seller?.business_name}</div>
         <div className="r-muted">Shop code {seller?.shop_code}</div>
@@ -84,7 +84,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
         </table>
 
         <div className="r-foot">
-          This receipt is only shown for payments that reached the seller&rsquo;s Paystack account.
+          This receipt is only shown for payments confirmed through the seller&rsquo;s Bachs account.
           A screenshot can&rsquo;t create one.
         </div>
       </div>

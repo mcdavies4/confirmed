@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { buildDaySummary, hasActivity, ownerEmail, renderSummaryEmail, sendEmail } from '@/lib/summary';
 import { todayLagosISODate } from '@/lib/format';
-import { syncSettlements } from '@/lib/settlements';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -21,7 +20,6 @@ export async function GET(request: Request) {
   let sent = 0, skipped = 0, failed = 0;
   for (const s of sellers ?? []) {
     try {
-      await syncSettlements(s.id, { force: true });
       const summary = await buildDaySummary(s.id, date);
       if (!summary || !hasActivity(summary)) { skipped++; continue; }
       const to = await ownerEmail(s.id);

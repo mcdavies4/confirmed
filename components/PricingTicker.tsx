@@ -4,7 +4,7 @@ import { naira } from '@/lib/format';
 
 const EXAMPLES = [1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000];
 
-/** Scrolling strip: every example sale, what Paystack takes, what Confirmed takes, what the seller gets. */
+/** Scrolling strip: sample sales, Confirmed fee and merchant proceeds before Bachs account-specific processing fee. */
 export default function PricingTicker({ cfg }: { cfg: PricingConfig }) {
   const items = EXAMPLES.map((n) => breakdown(n * 100, cfg));
   const row = (key: string) => (
@@ -12,9 +12,9 @@ export default function PricingTicker({ cfg }: { cfg: PricingConfig }) {
       {items.map((b) => (
         <span className="ticker-item" key={`${key}-${b.amountKobo}`}>
           <b>{naira(b.amountKobo)} sale</b>
-          <span className="t-ps">Paystack {naira(b.paystackKobo)}</span>
+          <span className="t-ps">Bachs fee varies</span>
           <span className="t-cf">Confirmed {naira(b.platformKobo)}</span>
-          <span className="t-you">You get {naira(b.sellerKobo)}</span>
+          <span className="t-you">Before Bachs fee {naira(b.sellerBeforeBachsKobo)}</span>
         </span>
       ))}
     </div>

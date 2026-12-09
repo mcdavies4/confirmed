@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('id, business_name, subaccount_code')
+    .select('id, business_name, bachs_account_id, bachs_bank_transfer_status, bachs_payouts_status, bachs_card_status')
     .eq('id', s.bill.seller_id)
     .maybeSingle();
   if (!seller) return NextResponse.json({ error: 'Business not found' }, { status: 400 });
