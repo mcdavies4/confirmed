@@ -27,7 +27,7 @@ export default async function Home() {
         <div className="card" style={{ margin: '22px 0' }}>
           <ol className="steps">
             <li>Your cashier types the amount and taps <b>Create sale</b>.</li>
-            <li>Customer transfers to the account number on the screen.</li>
+            <li>Customer transfers to the account number on the screen — or scans to pay by card or USSD.</li>
             <li>The phone chimes and speaks. You get an alert wherever you are. Money settles to your own bank.</li>
           </ol>
         </div>

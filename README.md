@@ -39,6 +39,18 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.9: Pay another way (card, USSD, bank app)
+
+- On `/pay/:id` and each split-bill share, the customer can tap **"💳 Pay with card, USSD or bank app instead"**.
+- The server calls Paystack `POST /transaction/initialize` for the same amount, with the same `subaccount`, `bearer`
+  and capped `transaction_charge`, and channels `card`, `ussd` and `bank`. Each sale gets one checkout, which is reused
+  if the customer taps twice.
+- The checkout reference is stored as `sales.alt_reference`. The webhook and `settleSale` accept either reference, so
+  the green screen, voice, owner push, receipt and settlement linking all work the same way. `paid_channel` records
+  how the customer paid, and the receipt shows it.
+- On returning from checkout, the page asks Paystack for the result straight away.
+- The customer still can't fake it, because only Paystack's confirmation turns the screen green.
+
 ## v0.8: Counter screens (customer-facing display)
 
 - **Pairing:** the owner goes to ⚙︎ Settings → **Add counter screen** and gets a one-time code (e.g. `K7P-4QX`,
@@ -126,7 +138,7 @@ The risk: a cashier opens their own Confirmed business under your shop's name an
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`, `006_receipts_settlements.sql`, `007_counters.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`, `004_items_bills.sql`, `005_close_summary_voice.sql`, `006_receipts_settlements.sql`, `007_counters.sql`, `008_pay_another_way.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.

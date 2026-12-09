@@ -34,14 +34,14 @@ export async function POST(request: Request) {
   const { data: sale } = await admin
     .from('sales')
     .select('id, reference, amount_kobo, status')
-    .eq('reference', reference)
+    .or(`reference.eq.${reference},alt_reference.eq.${reference}`)
     .maybeSingle();
   if (!sale || sale.status === 'paid') return NextResponse.json({ ok: true });
 
   if (event.event === 'charge.success') {
     // Never trust the webhook body alone — settleSale re-verifies with Paystack.
     await settleSale(sale);
-  } else if (event.event === 'bank.transfer.rejected') {
+  } else if (event.event === 'bank.transfer.rejected' && reference === sale.reference) {
     // Paystack: the customer sent a wrong amount, or the transfer was rejected by fraud checks.
     await admin.from('sales').update({ status: 'failed' }).eq('id', sale.id).eq('status', 'pending');
   }

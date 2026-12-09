@@ -1,21 +1,27 @@
 'use client';
 import { useEffect, useState } from 'react';
 
-export default function PayStatus({ id, initial }: { id: string; initial: string }) {
+export default function PayStatus({ id, initial, returned = false }: { id: string; initial: string; returned?: boolean }) {
   const [status, setStatus] = useState(initial);
 
   useEffect(() => {
     if (status !== 'pending') return;
-    const t = setInterval(async () => {
+    let tick = returned ? -1 : 0;
+    const check = async () => {
+      tick++;
+      // Just back from card/USSD checkout: ask Paystack straight away, then every ~15s.
+      const verify = tick === 0 && returned ? true : tick % 3 === 0;
       try {
-        const r = await fetch(`/api/pay/${id}`, { cache: 'no-store' });
+        const r = await fetch(`/api/pay/${id}${verify ? '?verify=1' : ''}`, { cache: 'no-store' });
         if (r.ok) setStatus((await r.json()).status);
       } catch {
         /* keep waiting */
       }
-    }, 5000);
+    };
+    if (returned) check();
+    const t = setInterval(check, 5000);
     return () => clearInterval(t);
-  }, [id, status]);
+  }, [id, status, returned]);
 
   if (status === 'paid') {
     return (
@@ -30,7 +36,7 @@ export default function PayStatus({ id, initial }: { id: string; initial: string
   }
   return (
     <div className="center">
-      <span className="pill wait"><span className="pulse" /> Waiting for your transfer</span>
+      <span className="pill wait"><span className="pulse" /> {returned ? 'Checking your payment…' : 'Waiting for your payment'}</span>
     </div>
   );
 }

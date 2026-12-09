@@ -3,12 +3,20 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { naira } from '@/lib/format';
 import PayStatus from '@/components/PayStatus';
 import CopyButton from '@/components/CopyButton';
+import PayAnotherWay from '@/components/PayAnotherWay';
 
 export const dynamic = 'force-dynamic';
 
 // Public page a seller can send to a buyer (e.g. Instagram / online orders).
-export default async function PayPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PayPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ done?: string }>;
+}) {
   const { id } = await params;
+  const returned = !!(await searchParams).done;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const { data: sale } = await createAdmin()
@@ -43,9 +51,11 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
           <div style={{ fontWeight: 800 }}>{seller?.account_name}</div>
         </div>
       </div>
-      <PayStatus id={id} initial={sale.status} />
+      <PayStatus id={id} initial={sale.status} returned={returned} />
+      {sale.status === 'pending' && !returned && <PayAnotherWay saleId={id} />}
       <p className="small muted center">
-        This account number is for this payment only. The seller is notified automatically once it arrives.
+        This account number is for this payment only. Prefer card or USSD? Use the button above — it goes to the same
+        shop. The seller is notified automatically once payment arrives.
       </p>
     </main>
   );

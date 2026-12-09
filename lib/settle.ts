@@ -1,16 +1,25 @@
 import { createAdmin } from '@/lib/supabase/admin';
-import { verifyTransaction } from '@/lib/paystack';
+import { verifyTransaction, type VerifiedTransaction } from '@/lib/paystack';
 import { notifySalePaid } from '@/lib/notify';
 
 type Result = 'paid' | 'failed' | 'pending';
 
 /**
- * Asks Paystack for the final status of a sale's reference and records it.
- * Used by the webhook and as a fallback when a webhook is late or missing.
+ * Asks Paystack for the final status of a sale and records it. A sale can be paid by its one-time transfer
+ * account (reference) or by checkout — card, USSD, bank app (alt_reference). Used by the webhook and as a
+ * fallback when a webhook is late or missing.
  */
 export async function settleSale(sale: { id: string; reference: string; amount_kobo: number }): Promise<Result> {
-  const tx = await verifyTransaction(sale.reference);
   const admin = createAdmin();
+  let tx: VerifiedTransaction = await verifyTransaction(sale.reference);
+
+  if (tx.status !== 'success') {
+    const { data: row } = await admin.from('sales').select('alt_reference').eq('id', sale.id).maybeSingle();
+    if (row?.alt_reference) {
+      const alt = await verifyTransaction(row.alt_reference).catch(() => null);
+      if (alt && alt.status === 'success') tx = alt;
+    }
+  }
 
   if (tx.status === 'success') {
     const ok = tx.amount >= sale.amount_kobo;
@@ -22,6 +31,7 @@ export async function settleSale(sale: { id: string; reference: string; amount_k
         paid_amount_kobo: tx.amount,
         payer_name: auth.sender_name || auth.account_name || null,
         payer_bank: auth.sender_bank || auth.bank || null,
+        paid_channel: tx.channel ?? null,
         paid_at: tx.paid_at ?? new Date().toISOString(),
       })
       .eq('id', sale.id)
@@ -31,9 +41,13 @@ export async function settleSale(sale: { id: string; reference: string; amount_k
     return ok ? 'paid' : 'failed';
   }
 
-  if (tx.status === 'failed' || tx.status === 'reversed') {
-    await admin.from('sales').update({ status: 'failed' }).eq('id', sale.id).eq('status', 'pending');
-    return 'failed';
+  // Only the transfer account failing ends the sale; the customer may still pay another way.
+  if ((tx.status === 'failed' || tx.status === 'reversed') && tx.reference === sale.reference) {
+    const { data: row } = await admin.from('sales').select('alt_reference').eq('id', sale.id).maybeSingle();
+    if (!row?.alt_reference) {
+      await admin.from('sales').update({ status: 'failed' }).eq('id', sale.id).eq('status', 'pending');
+      return 'failed';
+    }
   }
 
   return 'pending';

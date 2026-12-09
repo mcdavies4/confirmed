@@ -16,7 +16,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
 
   const { data: sale } = await createAdmin()
     .from('sales')
-    .select('status, amount_kobo, paid_amount_kobo, payer_name, payer_bank, paid_at, reference, note, items, bill_id, sellers(business_name, shop_code)')
+    .select('status, amount_kobo, paid_amount_kobo, payer_name, payer_bank, paid_at, reference, note, items, bill_id, paid_channel, sellers(business_name, shop_code)')
     .eq('id', id)
     .maybeSingle();
   if (!sale) notFound();
@@ -55,7 +55,11 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
         <div className="r-muted">Shop code {seller?.shop_code}</div>
 
         <div className="r-amount">{naira(sale.paid_amount_kobo ?? sale.amount_kobo)}</div>
-        <div className="r-muted">{sale.bill_id ? 'Share of a split bill' : 'Bank transfer'} · {paidAt} (Lagos)</div>
+        <div className="r-muted">
+          {sale.bill_id ? 'Share of a split bill · ' : ''}
+          {({ card: 'Card', ussd: 'USSD', bank: 'Bank app', bank_transfer: 'Bank transfer', dedicated_nuban: 'Bank transfer' } as Record<string, string>)[sale.paid_channel ?? ''] ?? 'Bank transfer'}
+          {' '}· {paidAt} (Lagos)
+        </div>
 
         {items.length > 0 && (
           <table className="r-table">

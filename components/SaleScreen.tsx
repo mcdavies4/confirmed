@@ -219,7 +219,7 @@ export default function SaleScreen({
             <button className="btn ghost" onClick={share}>Share link</button>
           </div>
           <div className="card center stack" style={{ alignItems: 'center', gap: 8 }}>
-            <QR path={`/pay/${sale.id}`} size={170} label="Customer scans to copy the account number into their bank app — no typos." />
+            <QR path={`/pay/${sale.id}`} size={170} label="Customer scans to pay by transfer, card or USSD on their own phone." />
           </div>
           <p className="small muted center" style={{ margin: 0 }}>
             Don&rsquo;t release goods until this screen turns green and your phone speaks.

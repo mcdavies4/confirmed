@@ -71,6 +71,13 @@ export async function syncSettlements(sellerId: string, opts: { force?: boolean 
           .in('reference', refs.slice(i, i + 100))
           .select('id');
         matched += data?.length ?? 0;
+        const { data: alt } = await admin
+          .from('sales')
+          .update({ settlement_id: st.id, settled_at: st.settlement_date ?? new Date().toISOString() })
+          .eq('seller_id', sellerId)
+          .in('alt_reference', refs.slice(i, i + 100))
+          .select('id');
+        matched += alt?.length ?? 0;
       }
       linkedSales += matched;
       await admin.from('settlements').update({ linked: true, sales_count: matched }).eq('id', st.id);

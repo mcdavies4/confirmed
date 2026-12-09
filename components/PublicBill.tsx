@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { naira } from '@/lib/format';
 import CopyButton from '@/components/CopyButton';
+import PayAnotherWay from '@/components/PayAnotherWay';
 
 type View = {
   total_kobo: number;
@@ -53,6 +54,8 @@ export default function PublicBill({
   useEffect(() => {
     if (v.status !== 'open' && part?.status !== 'pending') return;
     let tick = 0;
+    const returned = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('done');
+    if (returned) tick = 4; // first poll after returning from checkout asks Paystack
     const t = setInterval(async () => {
       tick++;
       const q = part && part.status === 'pending' ? `?part=${part.id}${tick % 5 === 0 ? '&verify=1' : ''}` : '';
@@ -137,6 +140,7 @@ export default function PublicBill({
             <div className="acct">{part.pay_account_number?.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</div>
             <div className="muted">{part.pay_account_name}</div>
             {part.pay_account_number && <CopyButton text={part.pay_account_number} />}
+            <PayAnotherWay saleId={part.id} compact />
             <span className="pill wait" style={{ alignSelf: 'center' }}><span className="pulse" /> Waiting for your transfer</span>
           </div>
         ) : (

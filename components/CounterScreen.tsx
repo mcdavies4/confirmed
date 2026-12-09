@@ -263,7 +263,7 @@ export default function CounterScreen() {
             )}
           </div>
           <div className="c-right">
-            <QR path={`/pay/${view.id}`} size={220} label="Scan to copy the account number into your bank app" />
+            <QR path={`/pay/${view.id}`} size={220} label="Scan to pay by transfer, card or USSD" />
           </div>
         </div>
       )}

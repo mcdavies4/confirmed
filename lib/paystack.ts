@@ -149,3 +149,33 @@ export async function listSettlementTransactions(settlementId: number, page = 1,
   );
   return r.data ?? [];
 }
+
+// ---------- Hosted checkout: card, USSD, bank app (v0.9) ----------
+
+export async function initializeTransaction(input: {
+  email: string;
+  amountKobo: number;
+  reference: string;
+  subaccount: string;
+  bearer: 'account' | 'subaccount';
+  transactionChargeKobo: number;
+  callbackUrl: string;
+  channels: string[];
+  metadata?: Record<string, unknown>;
+}) {
+  const r = await ps<{ authorization_url: string; access_code: string; reference: string }>('/transaction/initialize', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: input.email,
+      amount: input.amountKobo,
+      reference: input.reference,
+      subaccount: input.subaccount,
+      bearer: input.bearer,
+      transaction_charge: input.transactionChargeKobo,
+      callback_url: input.callbackUrl,
+      channels: input.channels,
+      metadata: input.metadata,
+    }),
+  });
+  return r.data;
+}
