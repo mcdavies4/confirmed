@@ -1,41 +1,75 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
 export default function Login() {
+  const router = useRouter();
   const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [cooldown, setCooldown] = useState(0);
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (!cooldown) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'link') {
+      setError('That sign-in link didn’t work on this browser. Enter your email and use the 6-digit code instead.');
+    }
+  }, []);
+
+  async function send(e?: React.FormEvent) {
+    e?.preventDefault();
     setBusy(true);
     setError('');
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
+    const { error } = await createClient().auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
       options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
     });
     setBusy(false);
-    if (error) setError(error.message);
-    else setSent(true);
+    if (error) {
+      const wait = /(\d+)\s*seconds?/i.exec(error.message)?.[1];
+      setError(
+        /rate|limit|security purposes/i.test(error.message)
+          ? `Please wait${wait ? ` ${wait} seconds` : ' a minute'} before requesting another code.`
+          : error.message
+      );
+      if (wait) setCooldown(Number(wait));
+      return;
+    }
+    setSent(true);
+    setCooldown(60);
+  }
+
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const { error } = await createClient().auth.verifyOtp({
+      email: email.trim().toLowerCase(),
+      token: code.trim(),
+      type: 'email',
+    });
+    setBusy(false);
+    if (error) return setError('That code is wrong or has expired. Check the latest email or send a new code.');
+    router.replace('/dashboard');
+    router.refresh();
   }
 
   return (
     <main className="wrap stack">
       <div className="brand"><span className="dot" /> Confirmed</div>
-      {sent ? (
-        <div className="card stack">
-          <h2 style={{ margin: 0 }}>Check your email</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            We sent a sign-in link to <b>{email}</b>. Open it on this phone.
-          </p>
-          <button className="btn ghost" onClick={() => setSent(false)}>Use a different email</button>
-        </div>
-      ) : (
-        <form className="card stack" onSubmit={submit}>
+
+      {!sent ? (
+        <form className="card stack" onSubmit={send}>
           <h2 style={{ margin: 0 }}>Sign in</h2>
+          <p className="small muted" style={{ margin: 0 }}>We&rsquo;ll email you a 6-digit code. No password needed.</p>
           <div>
             <label htmlFor="email">Email</label>
             <input
@@ -49,7 +83,38 @@ export default function Login() {
             />
           </div>
           {error && <div className="error">{error}</div>}
-          <button className="btn" disabled={busy}>{busy ? 'Sending…' : 'Send sign-in link'}</button>
+          <button className="btn" disabled={busy || cooldown > 0}>
+            {busy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s` : 'Email me a code'}
+          </button>
+        </form>
+      ) : (
+        <form className="card stack" onSubmit={verify}>
+          <h2 style={{ margin: 0 }}>Enter your code</h2>
+          <p className="small muted" style={{ margin: 0 }}>
+            Sent to <b>{email}</b>. Check spam or promotions if it&rsquo;s not in your inbox.
+          </p>
+          <input
+            className="amount-input"
+            style={{ fontSize: 34, letterSpacing: '0.3em' }}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="••••••"
+            maxLength={8}
+            autoFocus
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+          />
+          {error && <div className="error">{error}</div>}
+          <button className="btn" disabled={busy || code.length < 6}>{busy ? 'Checking…' : 'Sign in'}</button>
+          <div className="row">
+            <button type="button" className="btn ghost small" onClick={() => { setSent(false); setCode(''); setError(''); }}>
+              Change email
+            </button>
+            <button type="button" className="btn ghost small" disabled={busy || cooldown > 0} onClick={() => send()}>
+              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+            </button>
+          </div>
+          <p className="small muted" style={{ margin: 0 }}>You can also tap the link in the email if it opens in this browser.</p>
         </form>
       )}
     </main>

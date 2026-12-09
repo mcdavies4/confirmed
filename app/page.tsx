@@ -1,30 +1,84 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/supabase/server';
+import { pricingConfig } from '@/lib/pricing';
+import { naira } from '@/lib/format';
+import PricingTicker from '@/components/PricingTicker';
+import FeeCalculator from '@/components/FeeCalculator';
 
 export default async function Home() {
   const { user } = await getUser();
   if (user) redirect('/dashboard');
 
+  const cfg = pricingConfig();
+  const sellerPaysPaystack = cfg.feeBearer === 'subaccount';
+
   return (
-    <main className="wrap hero">
-      <div className="brand"><span className="dot" /> Confirmed</div>
-      <h1>No more fake alerts.</h1>
-      <p>
-        Every sale gets its own account number. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
-        only when the money has truly landed. Screenshots and SMS can&rsquo;t fool it.
-      </p>
+    <>
+      <PricingTicker cfg={cfg} />
+      <main className="wrap hero">
+        <div className="brand"><span className="dot" /> Confirmed</div>
+        <h1>No more fake alerts.</h1>
+        <p>
+          Every sale gets its own account number. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
+          only when the money has truly landed. Screenshots and SMS can&rsquo;t fool it.
+        </p>
 
-      <div className="card" style={{ margin: '22px 0' }}>
-        <ol className="steps">
-          <li>Type the amount and tap <b>Create sale</b>.</li>
-          <li>Customer transfers to the account number on your screen.</li>
-          <li>Your phone chimes and announces the payment. Money settles to your own bank.</li>
-        </ol>
-      </div>
+        <div className="card" style={{ margin: '22px 0' }}>
+          <ol className="steps">
+            <li>Your cashier types the amount and taps <b>Create sale</b>.</li>
+            <li>Customer transfers to the account number on the screen.</li>
+            <li>The phone chimes and speaks. You get an alert wherever you are. Money settles to your own bank.</li>
+          </ol>
+        </div>
 
-      <Link href="/login" className="btn">Get started — it&rsquo;s free to try</Link>
-      <p className="small muted center" style={{ marginTop: 14 }}>No box to buy. Works on any Android phone.</p>
-    </main>
+        <Link href="/login" className="btn">Get started — no setup fee</Link>
+
+        <section id="pricing" className="stack" style={{ marginTop: 36 }}>
+          <h2 style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>Simple, open pricing</h2>
+          <p style={{ margin: 0 }}>
+            No monthly fee. No device to buy. You only pay when a payment is confirmed, and it&rsquo;s taken
+            automatically, so there&rsquo;s nothing to invoice and nothing hidden.
+          </p>
+
+          <div className="price-grid">
+            <div className="card price-card">
+              <div className="small muted">Confirmed</div>
+              <div className="price">{cfg.platformPercent}%</div>
+              <div className="small muted">
+                {cfg.platformCapKobo > 0 ? <>never more than <b>{naira(cfg.platformCapKobo)}</b> a sale</> : 'per sale'}
+              </div>
+            </div>
+            <div className="card price-card">
+              <div className="small muted">Paystack (payment processing)</div>
+              <div className="price">{cfg.paystackPercent}% + {naira(cfg.paystackFlatKobo)}</div>
+              <div className="small muted">
+                {naira(cfg.paystackFlatKobo)} waived under {naira(cfg.paystackFlatWaiverUnderKobo)} · capped at {naira(cfg.paystackCapKobo)}
+                {!sellerPaysPaystack && <><br /><b>Paid by Confirmed</b></>}
+              </div>
+            </div>
+          </div>
+
+          <FeeCalculator cfg={cfg} />
+
+          <div className="card small stack" style={{ gap: 8 }}>
+            <b>What every payment gets you</b>
+            <span>✓ A fresh account number just for that sale — no mix-ups, no guessing who paid</span>
+            <span>✓ Green screen + spoken alert only after the bank confirms the money</span>
+            <span>✓ Payer&rsquo;s name and bank on every receipt</span>
+            <span>✓ Instant alert on the owner&rsquo;s phone, with which cashier took it</span>
+            <span>✓ Daily report per cashier + CSV download</span>
+            <span>✓ Money settles straight to your own bank account — we never hold it</span>
+          </div>
+
+          <p className="small muted" style={{ margin: 0 }}>
+            Paystack&rsquo;s fee is Paystack&rsquo;s published rate for local Nigerian payments and goes to Paystack,
+            not to us. Your customer pays exactly the sale amount — no extra charge to them.
+          </p>
+        </section>
+
+        <Link href="/login" className="btn" style={{ marginTop: 24 }}>Start taking confirmed payments</Link>
+      </main>
+    </>
   );
 }

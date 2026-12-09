@@ -39,10 +39,25 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
   CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
+## v0.4: Anti-fraud (stopping a cashier from using their own account)
+
+The risk: a cashier opens their own Confirmed business under your shop's name and takes payments into it at your till.
+
+- **Shop code:** every business gets a 5-digit code. It shows on every sale screen, the green "paid" screen and buyer pay links.
+  Owners print a counter sign from `/sign` that tells customers to check the code.
+- **Settles to:** every sale screen shows the bank account holder name and last 4 digits that the money settles to.
+- **Phone tracking:** a silent `cf_device` cookie identifies each phone, and phones that take sales as a cashier are
+  recorded. If one of those phones later collects for a different business, the original owner gets a push and a
+  Security alert on the Staff page.
+  - Such a phone can't open a new business for 30 days unless that owner releases it.
+- **Owner rule:** every real sale pings the owner's phone. A sale with no ping wasn't paid to you.
+- **Limit:** clearing browser data or using a new phone resets the device ID. The shop code, settles-to name and the
+  owner ping still apply.
+
 ## Setup (about 20 minutes)
 
 ### 1. Supabase
-- Create a project. In **SQL Editor**, run `supabase/migrations/001_init.sql`, then `002_staff_push.sql`.
+- Create a project. In **SQL Editor**, run the files in `supabase/migrations/` in order: `001_init.sql`, `002_staff_push.sql`, `003_antifraud.sql`.
 - **Authentication → URL Configuration:** set the Site URL to your domain and add `https://YOUR-DOMAIN/auth/callback`
   (plus `http://localhost:3000/auth/callback` for local) to the Redirect URLs.
 - Email provider is on by default. Add custom SMTP (for example Resend) before you have real users.

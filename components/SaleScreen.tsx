@@ -6,7 +6,33 @@ import { createClient } from '@/lib/supabase/client';
 import { announcePayment, audioReady, primeAudio } from '@/lib/sound';
 import { naira, shortName, spokenAmount, type Sale } from '@/lib/format';
 
-export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; allowSimulate: boolean }) {
+export type ShopIdentity = { businessName: string; code: string; settleName: string; settleBank: string; last4: string };
+
+function ShopStrip({ shop }: { shop: ShopIdentity }) {
+  return (
+    <div className="shop-strip">
+      <div>
+        <div className="small muted">Shop code</div>
+        <div className="shop-code">{shop.code}</div>
+      </div>
+      <div style={{ textAlign: 'right', minWidth: 0 }}>
+        <div className="small muted">Settles to</div>
+        <div style={{ fontWeight: 800 }}>{shop.settleName}</div>
+        <div className="small muted">{shop.settleBank} ••{shop.last4}</div>
+      </div>
+    </div>
+  );
+}
+
+export default function SaleScreen({
+  initial,
+  shop,
+  allowSimulate,
+}: {
+  initial: Sale;
+  shop: ShopIdentity;
+  allowSimulate: boolean;
+}) {
   const router = useRouter();
   const [sale, setSale] = useState<Sale>(initial);
   const [now, setNow] = useState(() => Date.now());
@@ -34,9 +60,11 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
       )
       .subscribe();
 
+    let tick = 0;
     const poll = setInterval(async () => {
+      tick++;
       try {
-        const r = await fetch(`/api/sales/${sale.id}`, { cache: 'no-store' });
+        const r = await fetch(`/api/sales/${sale.id}${tick % 5 === 0 ? '?verify=1' : ''}`, { cache: 'no-store' });
         if (r.ok) {
           const j = await r.json();
           setSale((s) => ({ ...s, ...j.sale }));
@@ -62,7 +90,8 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
   }, [sale.status, sale.paid_amount_kobo, sale.amount_kobo, sale.payer_name]);
 
   const expiresMs = sale.expires_at ? Date.parse(sale.expires_at) - now : 0;
-  const expired = sale.status === 'expired' || (sale.status === 'pending' && sale.expires_at !== null && expiresMs <= 0);
+  const rejected = sale.status === 'failed';
+  const expired = rejected || sale.status === 'expired' || (sale.status === 'pending' && sale.expires_at !== null && expiresMs <= 0);
   const mm = Math.max(0, Math.floor(expiresMs / 60000));
   const ss = Math.max(0, Math.floor((expiresMs % 60000) / 1000));
 
@@ -97,6 +126,9 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
             {sale.payer_bank ? ` · ${sale.payer_bank}` : ''}
           </div>
         )}
+        <div style={{ opacity: 0.85, fontSize: 15, fontWeight: 700 }}>
+          {shop.businessName} · code {shop.code}
+        </div>
         <div style={{ opacity: 0.8, fontSize: 14, marginBottom: 16 }}>Ref {sale.reference}</div>
         <button
           className="btn"
@@ -124,7 +156,9 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
     <main className="wrap stack">
       <div className="row">
         <Link href="/dashboard" className="btn ghost small">← Back</Link>
-        {expired ? (
+        {rejected ? (
+          <span className="pill dead">Rejected</span>
+        ) : expired ? (
           <span className="pill dead">Expired</span>
         ) : (
           <span className="pill wait"><span className="pulse" /> Waiting · {mm}:{ss.toString().padStart(2, '0')}</span>
@@ -143,6 +177,8 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
         </div>
       )}
 
+      <ShopStrip shop={shop} />
+
       <div className="card pay-box">
         <div className="muted small">Customer should transfer exactly</div>
         <div className="pay-amount">{naira(sale.amount_kobo)}</div>
@@ -155,6 +191,12 @@ export default function SaleScreen({ initial, allowSimulate }: { initial: Sale; 
         {sale.note && <div className="small muted" style={{ marginTop: 10 }}>“{sale.note}”</div>}
       </div>
 
+      {rejected && (
+        <div className="error">
+          Payment rejected — the customer sent the wrong amount, or the bank blocked it. Ask the customer to check with their bank.
+          Do <b>not</b> release goods. Create a new sale for the exact amount.
+        </div>
+      )}
       {expired ? (
         <Link href="/dashboard" className="btn">Create a new sale</Link>
       ) : (

@@ -12,12 +12,12 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
 
   const { data: sale } = await createAdmin()
     .from('sales')
-    .select('status, amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, sellers(business_name)')
+    .select('status, amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, sellers(business_name, shop_code, account_name)')
     .eq('id', id)
     .maybeSingle();
   if (!sale) notFound();
 
-  const seller = sale.sellers as unknown as { business_name: string } | null;
+  const seller = sale.sellers as unknown as { business_name: string; shop_code: string | null; account_name: string } | null;
 
   return (
     <main className="wrap stack">
@@ -30,6 +30,16 @@ export default async function PayPage({ params }: { params: Promise<{ id: string
         <div className="acct">{sale.pay_account_number?.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</div>
         <div className="muted">{sale.pay_account_name}</div>
         {sale.note && <div className="small muted" style={{ marginTop: 10 }}>For: {sale.note}</div>}
+      </div>
+      <div className="shop-strip">
+        <div>
+          <div className="small muted">Shop code</div>
+          <div className="shop-code">{seller?.shop_code}</div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <div className="small muted">Settles to</div>
+          <div style={{ fontWeight: 800 }}>{seller?.account_name}</div>
+        </div>
       </div>
       <PayStatus id={id} initial={sale.status} />
       <p className="small muted center">

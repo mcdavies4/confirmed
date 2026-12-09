@@ -77,6 +77,7 @@ export async function chargeBankTransfer(input: {
   subaccount: string;
   bearer: 'account' | 'subaccount';
   expiresAt: string;
+  transactionChargeKobo?: number; // Confirmed's fee in kobo; overrides the subaccount's percentage
   metadata?: Record<string, unknown>;
 }) {
   const r = await ps<TransferCharge>('/charge', {
@@ -87,6 +88,7 @@ export async function chargeBankTransfer(input: {
       reference: input.reference,
       subaccount: input.subaccount,
       bearer: input.bearer,
+      ...(input.transactionChargeKobo !== undefined ? { transaction_charge: input.transactionChargeKobo } : {}),
       bank_transfer: { account_expires_at: input.expiresAt },
       metadata: input.metadata,
     }),

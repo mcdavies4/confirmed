@@ -3,6 +3,8 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { apiMember } from '@/lib/membership';
 import { chargeBankTransfer } from '@/lib/paystack';
 import { newReference } from '@/lib/format';
+import { pricingConfig, platformFee } from '@/lib/pricing';
+import { getDeviceId, trackSaleDevice } from '@/lib/devices';
 
 const MIN_NAIRA = 100;
 const MAX_NAIRA = 5_000_000;
@@ -30,12 +32,14 @@ export async function POST(request: Request) {
     );
   }
   const amountKobo = Math.round(amountNaira * 100);
+  const deviceId = await getDeviceId();
 
   const reference = newReference();
   const minutes = Number(process.env.SALE_EXPIRY_MINUTES ?? '30') || 30;
   const expiresAt = new Date(Date.now() + minutes * 60_000).toISOString();
   const domain = process.env.CUSTOMER_EMAIL_DOMAIN || 'confirmed.ng';
-  const bearer = process.env.PAYSTACK_FEE_BEARER === 'account' ? 'account' : 'subaccount';
+  const cfg = pricingConfig();
+  const bearer = cfg.feeBearer;
 
   try {
     const charge = await chargeBankTransfer({
@@ -45,6 +49,7 @@ export async function POST(request: Request) {
       subaccount: seller.subaccount_code,
       bearer,
       expiresAt,
+      transactionChargeKobo: platformFee(amountKobo, cfg),
       metadata: { seller_id: seller.id, created_by: user.id, cashier: m.displayName, note },
     });
 
@@ -58,6 +63,7 @@ export async function POST(request: Request) {
         seller_id: seller.id,
         created_by: user.id,
         created_by_name: m.displayName,
+        device_id: deviceId,
         amount_kobo: amountKobo,
         note,
         reference,
@@ -71,6 +77,7 @@ export async function POST(request: Request) {
       .single();
     if (error) throw new Error(error.message);
 
+    await trackSaleDevice(deviceId, m, user.id);
     return NextResponse.json({ id: sale.id });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });

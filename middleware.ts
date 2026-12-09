@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PROTECTED = ['/dashboard', '/onboarding', '/sale', '/staff', '/reports'];
+const PROTECTED = ['/dashboard', '/onboarding', '/sale', '/staff', '/reports', '/sign'];
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -28,13 +28,25 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  let out = response;
   if (!user && PROTECTED.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
-    return NextResponse.redirect(url);
+    out = NextResponse.redirect(url);
   }
 
-  return response;
+  // Silent per-phone ID, used to spot a cashier's phone collecting for another business.
+  if (!request.cookies.get('cf_device')) {
+    out.cookies.set('cf_device', crypto.randomUUID(), {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 730,
+    });
+  }
+
+  return out;
 }
 
 export const config = {

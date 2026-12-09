@@ -2,10 +2,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { primeAudio } from '@/lib/sound';
+import { breakdown, type PricingConfig } from '@/lib/pricing';
+import { naira } from '@/lib/format';
 
 const QUICK = [500, 1000, 2000, 5000];
 
-export default function NewSaleForm() {
+export default function NewSaleForm({ cfg, showFees }: { cfg: PricingConfig; showFees: boolean }) {
   const router = useRouter();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -51,6 +53,15 @@ export default function NewSaleForm() {
           </button>
         ))}
       </div>
+      {showFees && value >= 100 && (() => {
+        const b = breakdown(value * 100, cfg);
+        return (
+          <div className="small muted center" style={{ marginTop: -4 }}>
+            You receive <b style={{ color: 'var(--green)' }}>{naira(b.sellerKobo)}</b>
+            {' '}· Paystack {naira(b.paystackKobo)} · Confirmed {naira(b.platformKobo)}
+          </div>
+        );
+      })()}
       <input
         placeholder="Note (optional) — e.g. 2 crates Coke"
         maxLength={80}

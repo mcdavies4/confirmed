@@ -5,6 +5,8 @@ import NewSaleForm from '@/components/NewSaleForm';
 import SignOutButton from '@/components/SignOutButton';
 import EnableNotifications from '@/components/EnableNotifications';
 import OwnerLiveFeed from '@/components/OwnerLiveFeed';
+import { pricingConfig } from '@/lib/pricing';
+import { createAdmin } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +47,9 @@ export default async function Dashboard() {
   const paid = list.filter((s) => s.status === 'paid');
   const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
 
+  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code').eq('id', m.sellerId).maybeSingle();
+  const shopCode = shopRow?.shop_code ?? '';
+
   let settle = '';
   if (isOwner) {
     const { data: seller } = await supabase
@@ -62,6 +67,7 @@ export default async function Dashboard() {
           <div className="brand"><span className="dot" /> {m.businessName}</div>
           <div className="small muted" style={{ marginTop: 2 }}>
             {isOwner ? 'Owner' : `Cashier · ${m.displayName}`}
+            {shopCode && <> · code <b style={{ color: 'var(--text)' }}>{shopCode}</b></>}
           </div>
         </div>
         <SignOutButton />
@@ -75,10 +81,16 @@ export default async function Dashboard() {
         </nav>
       )}
 
+      {isOwner && (
+        <Link href="/sign" className="card row small" style={{ textDecoration: 'none' }}>
+          <span>🪧 Print your counter sign with shop code <b>{shopCode}</b></span>
+          <span className="muted">→</span>
+        </Link>
+      )}
       {isOwner && <EnableNotifications />}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} />}
 
-      <NewSaleForm />
+      <NewSaleForm cfg={pricingConfig()} showFees={isOwner} />
 
       <div className="card">
         <div className="row">
