@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: 'Confirmed — no more fake alerts',
   description: 'A fresh account number for every sale, and a voice alert only when the money truly lands.',
   manifest: '/manifest.webmanifest',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/icon-180.png' },
   appleWebApp: { capable: true, title: 'Confirmed', statusBarStyle: 'black-translucent' },
 };
 

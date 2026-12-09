@@ -77,6 +77,20 @@ function Pairing({ onPaired }: { onPaired: (token: string) => void }) {
   );
 }
 
+function useIOS() {
+  const [ios, setIos] = useState({ isIOS: false, standalone: false });
+  useEffect(() => {
+    const ua = navigator.userAgent;
+    const isIOS = /iphone|ipad|ipod/i.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setIos({ isIOS, standalone });
+  }, []);
+  return ios;
+}
+
 export default function CounterScreen() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
   const [started, setStarted] = useState(false);
@@ -87,6 +101,7 @@ export default function CounterScreen() {
   const spoken = useRef(new Set<string>());
   const lastBillPaid = useRef<string | null>(null);
   const tick = useRef(0);
+  const { isIOS, standalone } = useIOS();
 
   useEffect(() => {
     try { setToken(localStorage.getItem(TOKEN_KEY)); } catch { setToken(null); }
@@ -168,6 +183,15 @@ export default function CounterScreen() {
         <div className="brand" style={{ justifyContent: 'center', fontSize: 28 }}><span className="dot" /> {shop?.business || 'Confirmed'}</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 18 }}>Tap to start counter screen</div>
         <div className="muted" style={{ marginTop: 8 }}>Turns on sound and keeps the screen awake</div>
+        {isIOS && (
+          <div className="ios-tips" onClick={(e) => e.stopPropagation()}>
+            <b>iPhone / iPad setup (once):</b>
+            {!standalone && <span>1. Tap Share → <b>Add to Home Screen</b>, then open &ldquo;Counter&rdquo; from the home screen.</span>}
+            <span>{standalone ? '1.' : '2.'} Turn the <b>silent switch off</b> and volume up — iPhones mute web sounds in silent mode.</span>
+            <span>{standalone ? '2.' : '3.'} Settings → Display &amp; Brightness → <b>Auto-Lock: Never</b>.</span>
+            <span>{standalone ? '3.' : '4.'} Optional: Settings → Accessibility → <b>Guided Access</b> to lock the device to this screen.</span>
+          </div>
+        )}
       </button>
     );
   }

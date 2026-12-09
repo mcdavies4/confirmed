@@ -233,3 +233,5 @@ input:focus, select:focus { border-color: var(--green); }
 .c-foot { text-align: center; font-size: 13px; color: var(--muted); }
 .c-paid .tick { width: 130px; height: 130px; font-size: 76px; }
 .pair-code { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
+
+.ios-tips { margin-top: 26px; max-width: 460px; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; cursor: default; }
