@@ -1,79 +1,184 @@
 import { requireOwner } from '@/lib/membership';
 import { createAdmin } from '@/lib/supabase/admin';
-import { getConnectedBalance, getPayoutSchedule } from '@/lib/bachs';
-import { fromMajor } from '@/lib/bachs';
+import { syncSettlements } from '@/lib/settlements';
+import { breakdown, pricingConfig } from '@/lib/pricing';
 import { naira } from '@/lib/format';
 import OwnerTabs from '@/components/OwnerTabs';
 import SignOutButton from '@/components/SignOutButton';
-import PayoutScheduleControl from '@/components/PayoutScheduleControl';
-import BachsDashboardButton from '@/components/BachsDashboardButton';
+import SyncSettlementsButton from '@/components/SyncSettlementsButton';
+import WithdrawButton from '@/components/WithdrawButton';
+import { balance, listPayouts, type Balance, type Payout } from '@/lib/bachs';
+import { refreshBachsSeller } from '@/lib/bachsSeller';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 30;
 
 function when(iso: string | null) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-NG', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleString('en-NG', {
+    timeZone: 'Africa/Lagos',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 export default async function MoneyPage() {
   const { m } = await requireOwner();
+  const { data: shop } = await createAdmin().from('sellers').select('provider, bachs_account_id').eq('id', m.sellerId).maybeSingle();
+  if (shop?.provider === 'bachs') return <BachsMoney sellerId={m.sellerId} businessName={m.businessName} accountId={shop.bachs_account_id} />;
+  const sync = await syncSettlements(m.sellerId); // throttled; cheap on repeat visits
   const admin = createAdmin();
-  const [{ data: seller }, { data: payouts }] = await Promise.all([
-    admin.from('sellers').select('bachs_account_id, bachs_payouts_status').eq('id', m.sellerId).maybeSingle(),
-    admin.from('bachs_payouts').select('id, status, amount_kobo, fee_kobo, total_debited_kobo, currency, reference, failure_reason, created_at, paid_at').eq('seller_id', m.sellerId).order('created_at', { ascending: false }).limit(20),
+
+  const [{ data: seller }, { data: settlements }, { data: unsettled }] = await Promise.all([
+    admin.from('sellers').select('bank_name, account_number, account_name, settlements_synced_at').eq('id', m.sellerId).maybeSingle(),
+    admin
+      .from('settlements')
+      .select('id, status, effective_amount_kobo, total_amount_kobo, total_fees_kobo, settlement_date, sales_count')
+      .eq('seller_id', m.sellerId)
+      .order('settlement_date', { ascending: false, nullsFirst: true })
+      .limit(30),
+    admin
+      .from('sales')
+      .select('amount_kobo, paid_amount_kobo, paid_at')
+      .eq('seller_id', m.sellerId)
+      .eq('status', 'paid')
+      .is('settlement_id', null)
+      .gte('paid_at', new Date(Date.now() - 21 * 86_400_000).toISOString()),
   ]);
 
-  let available = 0;
-  let pending = 0;
-  let interval = 'manual';
-  let issue = '';
-  if (seller?.bachs_account_id) {
-    try {
-      const balance = await getConnectedBalance(seller.bachs_account_id);
-      const ngn = balance.balances?.find((b) => b.currency === 'NGN');
-      available = fromMajor(ngn?.available_balance);
-      pending = fromMajor(ngn?.pending_balance);
-    } catch (e) { issue = `Balance: ${(e as Error).message}`; }
-    try {
-      const schedule = await getPayoutSchedule(seller.bachs_account_id);
-      interval = schedule.schedule_by_currency?.NGN?.interval ?? 'manual';
-    } catch (e) { issue = [issue, `Payout schedule: ${(e as Error).message}`].filter(Boolean).join(' · '); }
-  }
+  const cfg = pricingConfig('paystack');
+  const onTheWay = (unsettled ?? []).reduce((t, s) => t + breakdown(s.paid_amount_kobo ?? s.amount_kobo, cfg).sellerKobo, 0);
+  const paidOut = (settlements ?? []).filter((s) => s.status === 'success').reduce((t, s) => t + (s.effective_amount_kobo ?? 0), 0);
 
   return (
     <main className="wrap stack">
-      <div className="row"><div className="brand"><span className="dot" /> {m.businessName}</div><SignOutButton /></div>
+      <div className="row">
+        <div className="brand"><span className="dot" /> {m.businessName}</div>
+        <SignOutButton />
+      </div>
       <OwnerTabs active="/money" />
-      {!seller?.bachs_account_id ? (
-        <div className="card stack"><b>Bachs is not connected</b><p className="small muted">Connect your Bachs merchant account in Settings before accepting or viewing Bachs payments.</p><a className="btn" href="/settings">Open Settings</a></div>
-      ) : (
-        <>
-          {issue && <div className="error">Bachs account information: {issue}</div>}
-          <div className="card stack" style={{ gap: 6 }}>
-            <div className="small muted">Available to withdraw · NGN</div>
-            <div className="total">{naira(available)}</div>
-            <div className="small muted">Pending settlement: {naira(pending)}</div>
-          </div>
-          <div className="card stack">
-            <b>Automatic payouts</b>
-            {seller.bachs_payouts_status !== 'active' && <div className="error">Bachs payouts are not active yet. Finish merchant verification in Settings.</div>}
-            <PayoutScheduleControl initialInterval={interval} enabled={seller.bachs_payouts_status === 'active'} />
-            <BachsDashboardButton />
-          </div>
-          <div className="card">
-            <b>Payout history</b>
-            {(payouts ?? []).length === 0 ? <p className="small muted">No Bachs payouts recorded yet. Payout updates will appear here.</p> : (
-              <div className="list">{(payouts ?? []).map((p) => (
-                <div className="list-item" key={p.id}>
-                  <div><div style={{ fontWeight: 800 }}>{naira(p.amount_kobo ?? 0)}</div><div className="small muted">{when(p.paid_at ?? p.created_at)}{p.reference ? ` · ${p.reference}` : ''}</div>{p.failure_reason && <div className="small error">{p.failure_reason}</div>}</div>
-                  <span className={`tag ${p.status === 'paid' ? 'paid' : p.status === 'failed' ? 'failed' : 'pending'}`}>{p.status}</span>
+
+      <div className="card stack" style={{ gap: 6 }}>
+        <div className="small muted">On its way to your bank</div>
+        <div className="total">{naira(onTheWay)}</div>
+        <div className="small muted">
+          {(unsettled ?? []).length} confirmed transfer{(unsettled ?? []).length === 1 ? '' : 's'} not yet paid out by Paystack ·
+          estimate after fees
+        </div>
+      </div>
+
+      <div className="card stack" style={{ gap: 6 }}>
+        <div className="small muted">Paid into your bank (last 21 days)</div>
+        <div className="total" style={{ color: 'var(--green)' }}>{naira(paidOut)}</div>
+        <div className="small muted">
+          {seller?.account_name} · {seller?.bank_name} ••{seller?.account_number?.slice(-4)}
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="row" style={{ marginBottom: 6 }}>
+          <span className="small muted">Payouts from Paystack</span>
+          <SyncSettlementsButton />
+        </div>
+        {!sync.ok && <div className="error" style={{ marginBottom: 8 }}>Couldn&rsquo;t reach Paystack: {sync.error}</div>}
+        {(settlements ?? []).length === 0 ? (
+          <p className="small muted" style={{ margin: '8px 0' }}>
+            No payouts yet. Paystack pays confirmed transfers into your bank on its settlement schedule.
+          </p>
+        ) : (
+          <div className="list">
+            {(settlements ?? []).map((s) => (
+              <div key={s.id} className="list-item">
+                <div>
+                  <div style={{ fontWeight: 800 }}>{naira(s.effective_amount_kobo ?? s.total_amount_kobo ?? 0)}</div>
+                  <div className="small muted">
+                    {when(s.settlement_date)}
+                    {s.sales_count ? ` · ${s.sales_count} sale${s.sales_count === 1 ? '' : 's'}` : ''}
+                  </div>
                 </div>
-              ))}</div>
-            )}
+                <span className={`tag ${s.status === 'success' ? 'paid' : s.status === 'failed' ? 'failed' : 'pending'}`}>
+                  {s.status === 'success' ? 'in bank' : s.status}
+                </span>
+              </div>
+            ))}
           </div>
-        </>
-      )}
-      <p className="small muted">Balances and payout status come from Bachs. Confirmed does not receive or hold merchant collections. Bachs starts instant payouts after eligible funds settle. The first payout may be reviewed, and bank delivery is asynchronous.</p>
+        )}
+        <p className="small muted" style={{ margin: '10px 0 0' }}>
+          Last checked {when(seller?.settlements_synced_at ?? null)}. Figures come straight from Paystack. Cash and POS
+          aren&rsquo;t included — they don&rsquo;t go through Paystack.
+        </p>
+      </div>
+    </main>
+  );
+}
+
+async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: string; businessName: string; accountId: string | null }) {
+  let bal: Balance | null = null;
+  let payouts: Payout[] = [];
+  let error = '';
+  if (accountId) {
+    await refreshBachsSeller({ sellerId }).catch(() => null); // keeps the "settles to" bank current
+    try {
+      [bal, payouts] = await Promise.all([balance(accountId), listPayouts(accountId).catch(() => [])]);
+    } catch (e) {
+      error = (e as Error).message;
+    }
+  }
+  const { data: seller } = await createAdmin()
+    .from('sellers')
+    .select('bank_name, account_number, account_name, bachs_ready')
+    .eq('id', sellerId)
+    .maybeSingle();
+
+  return (
+    <main className="wrap stack">
+      <div className="row">
+        <div className="brand"><span className="dot" /> {businessName}</div>
+        <SignOutButton />
+      </div>
+      <OwnerTabs active="/money" />
+
+      {error && <div className="error">Couldn&rsquo;t reach Bachs: {error}</div>}
+
+      <div className="card stack" style={{ gap: 6 }}>
+        <div className="small muted">Ready to send to your bank</div>
+        <div className="total" style={{ color: 'var(--green)' }}>{naira(bal?.availableKobo ?? 0)}</div>
+        <div className="small muted">
+          {naira(bal?.pendingKobo ?? 0)} more is still settling at Bachs.
+          {seller?.account_name ? <> Pays into {seller.account_name} · {seller.bank_name ?? 'Bank'} ••{String(seller.account_number ?? '').slice(-4)}</> : null}
+        </div>
+        <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo} />
+        <p className="small muted" style={{ margin: 0 }}>
+          Your money sits in your own Bachs account, not with Confirmed. A small Bachs payout fee applies to each payout.
+        </p>
+      </div>
+
+      <div className="card">
+        <div className="small muted" style={{ marginBottom: 6 }}>Recent payouts</div>
+        {payouts.length === 0 ? (
+          <p className="small muted" style={{ margin: '8px 0' }}>No payouts yet.</p>
+        ) : (
+          <div className="list">
+            {payouts.map((p) => (
+              <div key={p.id} className="list-item">
+                <div>
+                  <div style={{ fontWeight: 800 }}>{naira(p.amountKobo)}</div>
+                  <div className="small muted">{when(p.created_at)}{p.feeKobo ? ` · fee ${naira(p.feeKobo)}` : ''}</div>
+                </div>
+                <span className={`tag ${p.status === 'completed' || p.status === 'paid' ? 'paid' : p.status === 'failed' ? 'failed' : 'pending'}`}>
+                  {p.status === 'completed' || p.status === 'paid' ? 'in bank' : p.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="small muted" style={{ margin: '10px 0 0' }}>
+          Figures come straight from Bachs. Cash and POS aren&rsquo;t included — they don&rsquo;t go through Bachs.
+        </p>
+      </div>
     </main>
   );
 }

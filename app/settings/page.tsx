@@ -6,7 +6,6 @@ import SignOutButton from '@/components/SignOutButton';
 import SettingsForm from '@/components/SettingsForm';
 import EnableNotifications from '@/components/EnableNotifications';
 import CountersManager, { type CounterItem } from '@/components/CountersManager';
-import BachsConnectCard from '@/components/BachsConnectCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +13,7 @@ export default async function SettingsPage() {
   const { user, m } = await requireOwner();
   const { data: s } = await createAdmin()
     .from('sellers')
-    .select('voice_lang, email_summary, shop_code, bachs_account_id, bachs_contact_email, bachs_bank_transfer_status, bachs_payouts_status, bachs_card_status')
+    .select('voice_lang, email_summary, shop_code')
     .eq('id', m.sellerId)
     .maybeSingle();
 
@@ -32,7 +31,6 @@ export default async function SettingsPage() {
       </div>
       <OwnerTabs active="/settings" />
       <CountersManager initial={(counters ?? []) as CounterItem[]} />
-      <BachsConnectCard businessName={m.businessName} connected={!!s?.bachs_account_id} bankStatus={s?.bachs_bank_transfer_status ?? null} payoutsStatus={s?.bachs_payouts_status ?? null} cardStatus={s?.bachs_card_status ?? null} contactEmail={s?.bachs_contact_email ?? ''} />
       <SettingsForm voice={asVoice(s?.voice_lang)} emailSummary={s?.email_summary ?? true} email={user.email ?? ''} />
       <EnableNotifications />
       <a href="/sign" className="card row small" style={{ textDecoration: 'none' }}>

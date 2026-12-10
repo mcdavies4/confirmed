@@ -61,13 +61,16 @@ export type Sale = {
   created_by: string | null;
   created_by_name: string | null;
   settled_at?: string | null;
-  alt_checkout_url?: string | null;
-  bachs_checkout_id?: string | null;
-  bachs_payment_id?: string | null;
-  bachs_fee_kobo?: number | null;
-  bachs_fee_currency?: string | null;
-  bachs_fee_paid_by?: string | null;
+  provider?: string | null;
+  checkout_id?: string | null;
+  checkout_url?: string | null;
+  charge_id?: string | null;
+  /** What the customer must send if it differs from amount_kobo (provider fee passed on). */
+  pay_amount_kobo?: number | null;
 };
+
+/** Amount the customer must actually transfer. */
+export const amountToSend = (s: { amount_kobo: number; pay_amount_kobo?: number | null }) => s.pay_amount_kobo ?? s.amount_kobo;
 
 /** "2026-12-08" for today in Lagos. */
 export function todayLagosISODate() {

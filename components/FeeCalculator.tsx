@@ -25,14 +25,17 @@ export default function FeeCalculator({ cfg }: { cfg: PricingConfig }) {
       {value >= 100 ? (
         <>
           <div className="fee-bar" aria-hidden>
-            <span className="seg you" style={{ width: w(b.sellerBeforeBachsKobo) }} />
+            <span className="seg you" style={{ width: w(b.sellerKobo) }} />
+            {cfg.feeBearer === 'subaccount' && <span className="seg ps" style={{ width: w(b.paystackKobo) }} />}
             <span className="seg cf" style={{ width: w(b.platformKobo) }} />
           </div>
           <div className="fee-lines">
-            <div className="row"><span><i className="dot-you" /> Proceeds before Bachs processing fee</span><b>{naira(b.sellerBeforeBachsKobo)}</b></div>
-            <div className="row"><span><i className="dot-ps" /> Bachs processing fee</span><b>Account-specific</b></div>
+            <div className="row"><span><i className="dot-you" /> You receive in your bank</span><b>{naira(b.sellerKobo)}</b></div>
+            {cfg.feeBearer === 'subaccount' && (
+              <div className="row"><span><i className="dot-ps" /> {cfg.processorName} fee ({pct(b.paystackKobo, b.amountKobo)})</span><b>{naira(b.paystackKobo)}</b></div>
+            )}
             <div className="row"><span><i className="dot-cf" /> Confirmed fee ({pct(b.platformKobo, b.amountKobo)})</span><b>{naira(b.platformKobo)}</b></div>
-            <div className="row muted small"><span>Customer pays</span><span>{naira(b.amountKobo)} — Bachs fee is merchant-paid</span></div>
+            <div className="row muted small"><span>Customer pays</span><span>{naira(b.amountKobo)} — no extra charge</span></div>
           </div>
         </>
       ) : (

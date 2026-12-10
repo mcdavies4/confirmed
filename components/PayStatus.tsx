@@ -9,7 +9,7 @@ export default function PayStatus({ id, initial, returned = false }: { id: strin
     let tick = returned ? -1 : 0;
     const check = async () => {
       tick++;
-      // Just back from Bachs hosted checkout: verify immediately, then periodically.
+      // Just back from card/USSD checkout: ask Paystack straight away, then every ~15s.
       const verify = tick === 0 && returned ? true : tick % 3 === 0;
       try {
         const r = await fetch(`/api/pay/${id}${verify ? '?verify=1' : ''}`, { cache: 'no-store' });

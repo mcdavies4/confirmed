@@ -16,7 +16,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
 
   const { data: sale } = await createAdmin()
     .from('sales')
-    .select('status, amount_kobo, paid_amount_kobo, payer_name, payer_bank, paid_at, reference, note, items, bill_id, paid_channel, sellers(business_name, shop_code)')
+    .select('status, amount_kobo, paid_amount_kobo, payer_name, payer_bank, paid_at, reference, note, items, bill_id, paid_channel, provider, sellers(business_name, shop_code)')
     .eq('id', id)
     .maybeSingle();
   if (!sale) notFound();
@@ -49,7 +49,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
       <div className="receipt">
         <div className="r-head">
           <div className="r-brand">✓ Confirmed</div>
-          <div className="r-verified">Payment verified by Bachs</div>
+          <div className="r-verified">Payment verified by {sale.provider === 'bachs' ? 'Bachs' : 'Paystack'}</div>
         </div>
         <div className="r-biz">{seller?.business_name}</div>
         <div className="r-muted">Shop code {seller?.shop_code}</div>
@@ -84,7 +84,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
         </table>
 
         <div className="r-foot">
-          This receipt is only shown for payments confirmed through the seller&rsquo;s Bachs account.
+          This receipt is only shown for payments that reached the seller&rsquo;s {sale.provider === 'bachs' ? 'Bachs' : 'Paystack'} account.
           A screenshot can&rsquo;t create one.
         </div>
       </div>

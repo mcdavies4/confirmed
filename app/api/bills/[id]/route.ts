@@ -3,7 +3,7 @@ import { apiMember } from '@/lib/membership';
 import { completeBillIfPaid } from '@/lib/bills';
 import { settleSale } from '@/lib/settle';
 
-// Staff view of a bill. ?verify=1 checks Bachs for pending parts (webhook fallback).
+// Staff view of a bill. ?verify=1 asks Paystack about pending parts (webhook fallback).
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const auth = await apiMember();

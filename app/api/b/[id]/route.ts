@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { billSummary, completeBillIfPaid, MAX_PARTS } from '@/lib/bills';
-import { createSaleCharge } from '@/lib/createSale';
+import { createSaleCharge, SELLER_CHARGE_COLS } from '@/lib/createSale';
 import { settleSale } from '@/lib/settle';
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -45,7 +45,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   return NextResponse.json({ bill: publicView(s), part }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
-// Public: "Pay my share" — creates a one-time Bachs checkout for this person's amount.
+// Public: "Pay my share" — creates a one-time account for this person's amount.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -73,7 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('id, business_name, bachs_account_id, bachs_bank_transfer_status, bachs_payouts_status, bachs_card_status')
+    .select(SELLER_CHARGE_COLS)
     .eq('id', s.bill.seller_id)
     .maybeSingle();
   if (!seller) return NextResponse.json({ error: 'Business not found' }, { status: 400 });
@@ -94,7 +94,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         pay_bank: sale.pay_bank,
         pay_account_number: sale.pay_account_number,
         pay_account_name: sale.pay_account_name,
-        alt_checkout_url: sale.alt_checkout_url,
+        pay_amount_kobo: sale.pay_amount_kobo ?? null,
+        checkout_url: sale.checkout_url ?? null,
         expires_at: sale.expires_at,
         status: sale.status,
       },

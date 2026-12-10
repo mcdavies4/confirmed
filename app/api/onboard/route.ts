@@ -1,96 +1,100 @@
 import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/supabase/server';
 import { createAdmin } from '@/lib/supabase/admin';
-import { createConnectedAccount, createAccountOnboardingLink, getConnectedAccountCapabilities, setAccountFeePreference, ensurePlatformReady } from '@/lib/bachs';
+import { createSubaccount, resolveAccount } from '@/lib/paystack';
 import { getMembership } from '@/lib/membership';
+import { pricingConfig } from '@/lib/pricing';
 import { getDeviceId, newBusinessBlocked } from '@/lib/devices';
+import { newShopProvider } from '@/lib/env';
+import { createConnectedAccount, onboardingLink, sellerPaysFee, accountState } from '@/lib/bachs';
+
+async function insertWithShopCode(row: Record<string, unknown>) {
+  const admin = createAdmin();
+  let error: { code?: string; message: string } | null = null;
+  for (let i = 0; i < 6; i++) {
+    const shopCode = String(Math.floor(10000 + Math.random() * 90000));
+    ({ error } = await admin.from('sellers').insert({ ...row, shop_code: shopCode }));
+    if (!error || !/shop_code/.test(error.message)) break;
+  }
+  if (error) throw new Error(error.message);
+}
 
 export async function POST(request: Request) {
   const { user } = await getUser();
   if (!user) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
+
   const body = await request.json().catch(() => ({}));
   const businessName = String(body.businessName ?? '').trim().slice(0, 60);
-  const contactEmail = String(body.contactEmail ?? user.email ?? '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) return NextResponse.json({ error: 'Enter a valid email address for the business owner.' }, { status: 400 });
-  if (contactEmail.includes('+')) return NextResponse.json({ error: "Bachs does not accept email aliases containing +. Use the owner’s normal email address." }, { status: 400 });
-  const entityType = body.entityType === 'company' ? 'company' : 'individual';
-  const admin = createAdmin();
-  const existingMembership = await getMembership(user);
-  if (existingMembership && existingMembership.role !== 'owner') {
-    return NextResponse.json({ error: 'Only a business owner can connect a Bachs payment account.' }, { status: 403 });
+  const bankCode = String(body.bankCode ?? '');
+  const accountNumber = String(body.accountNumber ?? '');
+  const provider = newShopProvider();
+
+  if (!businessName) return NextResponse.json({ error: 'Enter your business name' }, { status: 400 });
+  if (provider === 'paystack' && (!bankCode || !/^\d{10}$/.test(accountNumber))) {
+    return NextResponse.json({ error: 'Fill in all fields' }, { status: 400 });
   }
 
-  const { data: existingSeller } = await admin.from('sellers').select('id, business_name, bachs_account_id, bachs_entity_type').eq('id', user.id).maybeSingle();
-  if (!existingSeller && !businessName) return NextResponse.json({ error: 'Enter your business name.' }, { status: 400 });
-  if (!existingSeller && await newBusinessBlocked(await getDeviceId())) {
-    return NextResponse.json({ error: 'This phone was recently used as a cashier at another business. Ask that owner to release it, or contact support.' }, { status: 403 });
+  const existing = await getMembership(user);
+  if (existing?.role === 'owner') return NextResponse.json({ ok: true });
+  if (existing) {
+    return NextResponse.json({ error: `This email is a cashier at ${existing.businessName}. Use another email to open your own business.` }, { status: 400 });
+  }
+
+  if (await newBusinessBlocked(await getDeviceId())) {
+    return NextResponse.json(
+      {
+        error:
+          'This phone was recently used as a cashier at another business on Confirmed, so it can’t open a new business yet. Ask that owner to release it from their Staff page, or contact support.',
+      },
+      { status: 403 }
+    );
+  }
+
+  if (provider === 'bachs') {
+    try {
+      const entityType = body.entityType === 'company' ? 'company' : 'individual';
+      const acct = await createConnectedAccount({ email: user.email ?? '', name: businessName, entityType });
+      await sellerPaysFee(acct.id);
+      const state = accountState(acct);
+      await insertWithShopCode({
+        id: user.id,
+        business_name: businessName,
+        provider: 'bachs',
+        bachs_account_id: acct.id,
+        bachs_ready: state.ready,
+        bachs_status: state.status,
+      });
+      const origin = process.env.APP_URL || new URL(request.url).origin;
+      // Bachs's own page collects BVN / ID check and the bank the shop is paid into.
+      const url = await onboardingLink(acct.id, origin).catch(() => null);
+      return NextResponse.json({ ok: true, url });
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+    }
   }
 
   try {
-    const platform = await ensurePlatformReady();
-    let accountId = existingSeller?.bachs_account_id ?? null;
-    let savedEntityType = (existingSeller?.bachs_account_id ? existingSeller.bachs_entity_type : entityType) as 'individual' | 'company';
-    if (!accountId) {
-      const account = await createConnectedAccount({
-        email: contactEmail,
-        businessName: existingSeller?.business_name ?? businessName,
-        entityType: savedEntityType,
-        idempotencyKey: user.id,
-        cardEnabled: platform.cardEnabled,
-      });
-      accountId = account.id;
-      const capabilities = account.capabilities ?? {};
-      const shopCode = String(Math.floor(10000 + Math.random() * 90000));
-      if (existingSeller) {
-        const { error } = await admin.from('sellers').update({
-          bachs_account_id: accountId,
-          bachs_connected_at: new Date().toISOString(),
-          bachs_contact_email: contactEmail,
-          bachs_entity_type: savedEntityType,
-          bachs_onboarding_status: 'pending',
-          bachs_bank_transfer_status: capabilities.bank_transfer?.status ?? 'pending',
-          bachs_card_status: platform.cardEnabled ? capabilities.ngn_card_collection?.status ?? 'pending' : 'disabled',
-          bachs_payouts_status: capabilities.payouts?.status ?? 'pending',
-        }).eq('id', user.id);
-        if (error) throw new Error(error.message);
-      } else {
-        const { error } = await admin.from('sellers').insert({
-          id: user.id,
-          business_name: businessName,
-          shop_code: shopCode,
-          bachs_account_id: accountId,
-          bachs_connected_at: new Date().toISOString(),
-          bachs_contact_email: contactEmail,
-          bachs_entity_type: savedEntityType,
-          bachs_onboarding_status: 'pending',
-          bachs_bank_transfer_status: capabilities.bank_transfer?.status ?? 'pending',
-          bachs_card_status: platform.cardEnabled ? capabilities.ngn_card_collection?.status ?? 'pending' : 'disabled',
-          bachs_payouts_status: capabilities.payouts?.status ?? 'pending',
-        });
-        if (error) throw new Error(error.message);
-      }
-    }
+    const resolved = await resolveAccount(accountNumber, bankCode);
+    const fee = pricingConfig('paystack').platformPercent;
+    const sub = await createSubaccount({
+      business_name: businessName,
+      settlement_bank: bankCode,
+      account_number: accountNumber,
+      percentage_charge: Number.isFinite(fee) ? fee : 0.5,
+    });
 
-    if (accountId) {
-      const feeAccount = await setAccountFeePreference(accountId);
-      if (feeAccount.fee_handling && feeAccount.fee_handling !== 'account_pays_fee') {
-        throw new Error('Bachs did not confirm merchant-paid processing fees. Please contact Bachs support before accepting payments.');
-      }
-      if (!platform.cardEnabled && existingSeller) {
-        const { error } = await admin.from('sellers').update({ bachs_card_status: 'disabled' }).eq('id', user.id);
-        if (error) throw new Error(error.message);
-      }
-      try {
-        const capabilityList = await getConnectedAccountCapabilities(accountId);
-        const bank = capabilityList.items?.find((c) => c.name === 'bank_transfer')?.status ?? 'pending';
-        const payouts = capabilityList.items?.find((c) => c.name === 'payouts')?.status ?? 'pending';
-        const card = platform.cardEnabled ? capabilityList.items?.find((c) => c.name === 'ngn_card_collection')?.status ?? 'pending' : 'disabled';
-        await admin.from('sellers').update({ bachs_bank_transfer_status: bank, bachs_payouts_status: payouts, bachs_card_status: card }).eq('id', user.id);
-      } catch { /* The capability.updated webhook will fill these fields if the API read is not available yet. */ }
-    }
-    const origin = process.env.APP_URL || new URL(request.url).origin;
-    const link = await createAccountOnboardingLink(accountId, origin);
-    return NextResponse.json({ ok: true, url: link.url, accountId });
+    await insertWithShopCode({
+        id: user.id,
+        business_name: businessName,
+        bank_code: bankCode,
+        bank_name: sub.settlement_bank ?? bankCode,
+        account_number: accountNumber,
+        account_name: resolved.account_name,
+        provider: 'paystack',
+        subaccount_code: sub.subaccount_code,
+    });
+
+    return NextResponse.json({ ok: true });
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 502 });
   }

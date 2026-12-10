@@ -170,7 +170,7 @@ export default function BillScreen({
       {open && (
         <div className="card center stack" style={{ alignItems: 'center' }}>
           <div style={{ fontWeight: 800 }}>Everyone scans to pay their own share</div>
-          <QR path={`/b/${billId}`} size={200} label="Each person types their share and gets a secure Bachs checkout." />
+          <QR path={`/b/${billId}`} size={200} label="Each person types what they're paying and gets their own account number." />
           <button
             className="btn ghost small"
             onClick={async () => {
@@ -188,11 +188,17 @@ export default function BillScreen({
 
       {active && (
         <div className="card pay-box" style={{ borderColor: 'var(--amber)' }}>
-          <div className="muted small">This payer's share</div>
-          <div className="pay-amount">{naira(active.amount_kobo)}</div>
-          <div className="bank">Secure Bachs checkout</div>
-          <div className="muted">Open the checkout to see the unique bank-transfer details.</div>
-          <a className="btn" href={active.alt_checkout_url ?? `/pay/${active.id}`} target="_blank" rel="noreferrer">Open secure checkout</a>
+          <div className="muted small">This payer should {active.pay_account_number ? 'transfer' : 'pay'} exactly</div>
+          <div className="pay-amount">{naira(active.pay_amount_kobo ?? active.amount_kobo)}</div>
+          {active.pay_account_number ? (
+            <>
+              <div className="bank">{active.pay_bank}</div>
+              <div className="acct">{active.pay_account_number.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</div>
+              <div className="muted">{active.pay_account_name}</div>
+            </>
+          ) : (
+            <div className="muted">They scan the bill code to pay their share.</div>
+          )}
           {allowSimulate && (
             <button
               className="btn ghost small"
@@ -244,7 +250,7 @@ export default function BillScreen({
                 <div>
                   <div style={{ fontWeight: 700 }}>{naira(p.paid_amount_kobo ?? p.amount_kobo)}</div>
                   <div className="small muted">
-                    {p.payer_name ? shortName(p.payer_name) : p.status === 'pending' ? `Waiting · tap to show checkout` : '—'}
+                    {p.payer_name ? shortName(p.payer_name) : p.status === 'pending' ? `Waiting · tap to show account` : '—'}
                   </div>
                 </div>
                 <span className={`tag ${p.status}`}>{p.status}</span>

@@ -33,9 +33,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       shop={{
         businessName: seller?.business_name ?? '',
         code: seller?.shop_code ?? '',
-        settleName: 'Bachs connected account',
-        settleBank: 'Bachs',
-        last4: '',
+        settleName: seller?.account_name ?? '',
+        settleBank: seller?.bank_name ?? '',
+        last4: seller?.account_number?.slice(-4) ?? '',
       }}
     />
   );

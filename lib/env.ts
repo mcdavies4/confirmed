@@ -5,3 +5,6 @@ export function env(name: string, fallback?: string): string {
 }
 
 export const allowSimulate = () => process.env.ALLOW_SIMULATE === 'true';
+
+/** Provider for newly created shops. Shops keep the provider they were created with. */
+export const newShopProvider = (): 'bachs' | 'paystack' => (process.env.PAYMENT_PROVIDER === 'paystack' ? 'paystack' : 'bachs');

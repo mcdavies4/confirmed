@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { settleSale } from '@/lib/settle';
 
-// Public status for the buyer's link. Returns status only. ?verify=1 checks the Bachs checkout after returning from hosted payment.
+// Public status for the buyer's link. Returns status only. ?verify=1 asks Paystack (after returning from checkout).
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 });

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { apiMember } from '@/lib/membership';
 import { billSummary, MAX_PARTS } from '@/lib/bills';
-import { createSaleCharge } from '@/lib/createSale';
+import { createSaleCharge, SELLER_CHARGE_COLS } from '@/lib/createSale';
 
 // Cashier adds a payer on the till phone.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('id, business_name, bachs_account_id, bachs_bank_transfer_status, bachs_payouts_status, bachs_card_status')
+    .select(SELLER_CHARGE_COLS)
     .eq('id', s.bill.seller_id)
     .maybeSingle();
   if (!seller) return NextResponse.json({ error: 'Business not found' }, { status: 400 });

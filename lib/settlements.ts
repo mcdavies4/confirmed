@@ -13,10 +13,12 @@ export async function syncSettlements(sellerId: string, opts: { force?: boolean 
   try {
     const { data: seller } = await admin
       .from('sellers')
-      .select('subaccount_code, subaccount_id, settlements_synced_at')
+      .select('subaccount_code, subaccount_id, settlements_synced_at, provider')
       .eq('id', sellerId)
       .maybeSingle();
     if (!seller) return { ok: false, error: 'Business not found' };
+    // Bachs shops: balance and payouts are read live from Bachs on the Money page.
+    if (seller.provider === 'bachs' || !seller.subaccount_code) return { ok: true, skipped: true };
 
     if (!opts.force && seller.settlements_synced_at && Date.now() - Date.parse(seller.settlements_synced_at) < MIN_SYNC_GAP_MS) {
       return { ok: true, skipped: true };

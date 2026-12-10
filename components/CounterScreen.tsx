@@ -10,7 +10,7 @@ const TOKEN_KEY = 'cf-counter-token';
 type Shop = { counter: string; business: string; code: string; settleName: string; voice: VoiceLang };
 type View =
   | { type: 'idle' }
-  | { type: 'sale'; id: string; amount_kobo: number; pay_bank?: string | null; pay_account_number?: string | null; pay_account_name?: string | null; expires_at: string | null; note: string | null }
+  | { type: 'sale'; id: string; amount_kobo: number; pay_bank: string | null; pay_account_number: string | null; pay_account_name: string | null; pay_amount_kobo?: number | null; expires_at: string | null; note: string | null }
   | { type: 'paid'; id: string; amount_kobo: number; payer_name: string | null; payer_bank: string | null }
   | { type: 'rejected'; amount_kobo: number }
   | { type: 'bill'; id: string; total_kobo: number; paid_kobo: number; pending_kobo: number; remaining_kobo: number; payers: number; last_paid: string | null; note: string | null }
@@ -130,7 +130,7 @@ export default function CounterScreen() {
     }
   }, []);
 
-  // Poll loop: fast while a payment is open, slow when idle. Ask Bachs directly every ~20s as a webhook fallback.
+  // Poll loop: fast while a payment is open, slow when idle. Ask Paystack directly every ~20s as a webhook fallback.
   useEffect(() => {
     if (!token) return;
     let stop = false;
@@ -202,7 +202,7 @@ export default function CounterScreen() {
       <div className="c-code">Shop code <b>{shop.code}</b></div>
     </div>
   );
-  const settles = shop && <div className="c-settles">Payment processing by <b>Bachs</b></div>;
+  const settles = shop && <div className="c-settles">Money settles to <b>{shop.settleName}</b></div>;
 
   if (view.type === 'paid' || view.type === 'bill_paid') {
     return (
@@ -231,37 +231,45 @@ export default function CounterScreen() {
 
       {view.type === 'idle' && (
         <div className="c-idle">
-          <div className="c-idle-title">Pay here</div>
-          <div className="muted" style={{ fontSize: 20 }}>The cashier will show your amount and secure checkout QR on this screen.</div>
-          <div className="c-rule">Scan the QR to open the secure Bachs checkout and choose an available payment method.</div>
+          <div className="c-idle-title">Pay by transfer here</div>
+          <div className="muted" style={{ fontSize: 20 }}>The cashier will show your amount and account number on this screen.</div>
+          <div className="c-rule">Only pay to an account shown on this screen. Never to a number someone reads out.</div>
         </div>
       )}
 
       {view.type === 'rejected' && (
         <div className="c-idle">
           <div className="c-idle-title" style={{ color: '#fca5a5' }}>Payment rejected</div>
-          <div style={{ fontSize: 20 }}>The wrong amount was sent or the bank blocked it. Please check with your bank and ask the cashier to create a new payment checkout.</div>
+          <div style={{ fontSize: 20 }}>The wrong amount was sent or the bank blocked it. Please check with your bank and ask the cashier for a new account number.</div>
         </div>
       )}
 
       {view.type === 'sale' && (
         <div className="c-sale">
           <div className="c-left">
-            <div className="muted c-label">Pay exactly</div>
-            <div className="c-big">{naira(view.amount_kobo)}</div>
+            <div className="muted c-label">{view.pay_account_number ? 'Transfer exactly' : 'Pay exactly'}</div>
+            <div className="c-big">{naira(view.pay_amount_kobo ?? view.amount_kobo)}</div>
             {view.note && <div className="muted" style={{ fontSize: 18 }}>{view.note}</div>}
-            <div className="muted c-label" style={{ marginTop: 18 }}>Scan to pay securely</div>
-            <div className="c-bank">Bachs checkout</div>
+            {view.pay_account_number ? (
+              <>
+                <div className="muted c-label" style={{ marginTop: 18 }}>to</div>
+                <div className="c-bank">{view.pay_bank}</div>
+                <div className="c-acct">{view.pay_account_number.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3')}</div>
+                <div style={{ fontSize: 20 }}>{view.pay_account_name}</div>
+              </>
+            ) : (
+              <div style={{ fontSize: 24, marginTop: 18 }}>Scan the code with your phone camera to see the account number or pay by card.</div>
+            )}
             {view.expires_at && (
               <span className="pill wait" style={{ marginTop: 14, fontSize: 16 }}>
-                <span className="pulse" /> Waiting for payment ·{' '}
+                <span className="pulse" /> Waiting for transfer ·{' '}
                 {Math.max(0, Math.floor((Date.parse(view.expires_at) - now) / 60000))}:
                 {String(Math.max(0, Math.floor(((Date.parse(view.expires_at) - now) % 60000) / 1000))).padStart(2, '0')}
               </span>
             )}
           </div>
           <div className="c-right">
-            <QR path={`/pay/${view.id}`} size={220} label="Scan to open secure checkout" />
+            <QR path={`/pay/${view.id}`} size={220} label="Scan to pay by transfer or card" />
           </div>
         </div>
       )}

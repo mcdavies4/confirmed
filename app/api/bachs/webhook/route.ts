@@ -1,0 +1,59 @@
+import { NextResponse } from 'next/server';
+import { createAdmin } from '@/lib/supabase/admin';
+import { settleSale } from '@/lib/settle';
+import { validBachsSignature } from '@/lib/bachs';
+import { refreshBachsSeller } from '@/lib/bachsSeller';
+import { env } from '@/lib/env';
+
+export const runtime = 'nodejs';
+
+type BachsEvent = {
+  id?: string;
+  type?: string;
+  account?: string;
+  organization_id?: string;
+  data?: {
+    id?: string;
+    account?: string;
+    charge_id?: string | null;
+    charge?: { id?: string } | null;
+    checkout_id?: string | null;
+    reference?: string | null;
+  };
+};
+
+/**
+ * Bachs webhook. Set the endpoint's event_source to "all" so payments on shops' connected accounts arrive here.
+ * Payment events are never trusted on their own: settleSale re-fetches the charge from Bachs.
+ */
+export async function POST(request: Request) {
+  const raw = await request.text();
+  if (!validBachsSignature(raw, request.headers, env('BACHS_WEBHOOK_SECRET'))) {
+    return NextResponse.json({ error: 'Bad signature' }, { status: 401 });
+  }
+
+  const event = JSON.parse(raw) as BachsEvent;
+  const type = event.type ?? '';
+  const d = event.data ?? {};
+
+  try {
+    if (type === 'collection.succeeded' || type === 'collection.failed' || type === 'checkout.completed') {
+      const chargeId = d.charge_id ?? d.charge?.id ?? null;
+      const admin = createAdmin();
+      let sale: { id: string; reference: string; amount_kobo: number; status: string } | null = null;
+      const cols = 'id, reference, amount_kobo, status';
+      if (d.checkout_id) ({ data: sale } = await admin.from('sales').select(cols).eq('checkout_id', d.checkout_id).maybeSingle());
+      if (!sale && d.reference) ({ data: sale } = await admin.from('sales').select(cols).eq('reference', d.reference).maybeSingle());
+      if (!sale && chargeId) ({ data: sale } = await admin.from('sales').select(cols).eq('charge_id', chargeId).maybeSingle());
+      if (sale && sale.status !== 'paid') await settleSale(sale, chargeId);
+    } else if (type === 'account.updated' || type === 'capability.updated' || type === 'account.tasks_requested') {
+      const accountId = event.account ?? d.account ?? (d.id?.startsWith('acct_') ? d.id : null) ?? event.organization_id;
+      if (accountId) await refreshBachsSeller({ accountId });
+    }
+  } catch (e) {
+    console.error('[bachs webhook]', type, (e as Error).message);
+    return NextResponse.json({ error: 'Retry later' }, { status: 500 }); // Bachs retries 5xx
+  }
+
+  return NextResponse.json({ ok: true });
+}

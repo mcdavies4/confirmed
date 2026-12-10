@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     counter: counter.name,
     business: seller?.business_name ?? '',
     code: seller?.shop_code ?? '',
-    settleName: 'Bachs connected account',
+    settleName: seller?.account_name ?? '',
     voice: asVoice(seller?.voice_lang),
   };
 
@@ -39,7 +39,7 @@ export async function GET(request: Request) {
   if (counter.current_sale_id) {
     let { data: sale } = await admin
       .from('sales')
-      .select('id, reference, status, amount_kobo, paid_amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, items, payer_name, payer_bank, paid_at')
+      .select('id, reference, status, amount_kobo, paid_amount_kobo, pay_amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, items, payer_name, payer_bank, paid_at')
       .eq('id', counter.current_sale_id)
       .eq('seller_id', counter.seller_id)
       .maybeSingle();
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       await settleSale({ id: sale.id, reference: sale.reference, amount_kobo: sale.amount_kobo }).catch(() => null);
       ({ data: sale } = await admin
         .from('sales')
-        .select('id, reference, status, amount_kobo, paid_amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, items, payer_name, payer_bank, paid_at')
+        .select('id, reference, status, amount_kobo, paid_amount_kobo, pay_amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, items, payer_name, payer_bank, paid_at')
         .eq('id', counter.current_sale_id)
         .maybeSingle());
     }
@@ -63,6 +63,7 @@ export async function GET(request: Request) {
           pay_bank: sale.pay_bank,
           pay_account_number: sale.pay_account_number,
           pay_account_name: sale.pay_account_name,
+          pay_amount_kobo: sale.pay_amount_kobo ?? null,
           expires_at: sale.expires_at,
           note: sale.note,
           items: sale.items,
