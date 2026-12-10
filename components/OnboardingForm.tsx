@@ -46,9 +46,9 @@ export default function OnboardingForm({ existingBusinessName = '', existingEnti
           <option value="company">Registered company</option>
         </select>
       </div>
-      <div className="small muted">Bachs verifies the payout details for your business. We request only the recipient capabilities needed to receive your sales and withdraw to your bank. You do not need to create a separate Bachs account.</div>
+      <div className="small muted">Bachs securely collects the identity and Nigerian bank-account details needed to enable payment collection and payouts. Confirmed does not store your BVN or bank login details.</div>
       {error && <div className="error">{error}</div>}
-      <button className="btn" disabled={busy || !businessName.trim()}>{busy ? 'Connecting to Bachs…' : 'Continue to secure payout setup'}</button>
+      <button className="btn" disabled={busy || !businessName.trim()}>{busy ? 'Connecting to Bachs…' : 'Continue to secure Bachs setup'}</button>
     </form>
   );
 }

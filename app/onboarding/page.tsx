@@ -19,7 +19,7 @@ export default async function Onboarding() {
       </div>
       <div>
         <h2 style={{ margin: '8px 0 4px' }}>Set up your business</h2>
-        <p className="muted" style={{ margin: 0 }}>Set up your business in Confirmed. We only request the payout permissions needed to receive your sales; you do not need a separate Bachs account.</p>
+        <p className="muted" style={{ margin: 0 }}>Connect your merchant account through Bachs. Bachs securely collects your identity and payout-bank details.</p>
       </div>
       <OnboardingForm existingEmail={user.email ?? ''} />
     </main>

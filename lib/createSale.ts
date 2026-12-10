@@ -11,7 +11,6 @@ export type SellerForCharge = {
   bachs_bank_transfer_status?: string | null;
   bachs_payouts_status?: string | null;
   bachs_card_status?: string | null;
-  bachs_payment_model?: 'direct' | 'destination' | null;
 };
 
 /** Creates a Bachs-hosted NGN checkout for this exact sale. */
@@ -26,8 +25,8 @@ export async function createSaleCharge(o: {
   items?: unknown;
 }): Promise<Sale> {
   if (!o.seller.bachs_account_id) throw new Error('This business has not connected its Bachs payment account. Ask the owner to finish Bachs setup in Settings.');
-  if (o.seller.bachs_payouts_status !== 'active' || (o.seller.bachs_payment_model === 'destination' && o.seller.bachs_transfers_status !== 'active')) {
-    throw new Error('Your Bachs payout setup is not active yet. Complete the short payout verification before accepting payments.');
+  if (o.seller.bachs_bank_transfer_status !== 'active' || o.seller.bachs_payouts_status !== 'active') {
+    throw new Error('Bachs bank-transfer and payout capabilities must both be active before this business can accept payments. Complete merchant onboarding or contact Bachs support.');
   }
 
   const saleId = randomUUID();
@@ -38,7 +37,6 @@ export async function createSaleCharge(o: {
   const origin = process.env.APP_URL || 'https://confirmed-chi.vercel.app';
   const checkout = await createBankTransferCheckout({
     accountId: o.seller.bachs_account_id,
-    chargeModel: o.seller.bachs_payment_model === 'destination' ? 'destination' : 'direct',
     saleId,
     reference,
     amountKobo: o.amountKobo,
@@ -78,7 +76,6 @@ export async function createSaleCharge(o: {
       alt_reference: reference,
       alt_checkout_url: checkout.checkout_url,
       bachs_checkout_id: checkout.checkout_id,
-      bachs_charge_model: o.seller.bachs_payment_model === 'destination' ? 'destination' : 'direct',
     })
     .select('*')
     .single();

@@ -73,7 +73,8 @@ export async function createConnectedAccount(input: { email: string; businessNam
       country: 'NG',
       entity_type: input.entityType,
       configuration: {
-        recipient: { capabilities: { transfers: { requested: true }, payouts: { requested: true } } },
+        merchant: { capabilities: { bank_transfer: { requested: true }, ...(input.cardEnabled ? { ngn_card_collection: { requested: true } } : {}) } },
+        recipient: { capabilities: { payouts: { requested: true } } },
       },
       responsibilities: { fees: { collector: 'bachs' } },
       dashboard: 'light',
@@ -165,7 +166,6 @@ export function fromMajor(value: unknown) {
 
 export async function createBankTransferCheckout(input: {
   accountId: string;
-  chargeModel?: 'direct' | 'destination';
   saleId: string;
   reference: string;
   amountKobo: number;
@@ -187,12 +187,11 @@ export async function createBankTransferCheckout(input: {
     metadata: input.metadata,
   };
   if (input.platformFeeKobo > 0) body.platform_fee = toMajor(input.platformFeeKobo);
-  if (input.chargeModel === 'destination') body.transfer_data = { destination: input.accountId };
   return bachsRequest<BachsCheckout>('/v1/checkout-sessions', {
     method: 'POST',
     headers: { 'Idempotency-Key': `confirmed-checkout-${input.saleId}` },
     body: JSON.stringify(body),
-  }, input.chargeModel === 'destination' ? undefined : input.accountId);
+  }, input.accountId);
 }
 
 export async function getCheckoutSession(checkoutId: string) {

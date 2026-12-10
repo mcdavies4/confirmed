@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { after, NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
-import { fromMajor, getCheckoutSession, getPayment, getConnectedAccount, getMyAccount } from '@/lib/bachs';
+import { fromMajor, getCheckoutSession, getPayment, getConnectedAccount } from '@/lib/bachs';
 import { notifySalePaid } from '@/lib/notify';
 import { completeBillIfPaid } from '@/lib/bills';
 import { env } from '@/lib/env';
@@ -65,7 +65,7 @@ async function updatePaidSale(event: BachsEvent) {
 
   const admin = createAdmin();
   const { data: sale, error: saleError } = await admin.from('sales')
-    .select('id, seller_id, amount_kobo, status, bill_id, bachs_payment_id, bachs_fee_kobo, bachs_charge_model')
+    .select('id, seller_id, amount_kobo, status, bill_id, bachs_payment_id, bachs_fee_kobo')
     .eq('bachs_checkout_id', checkoutId)
     .maybeSingle();
   if (saleError) throw new Error(saleError.message);
@@ -79,11 +79,7 @@ async function updatePaidSale(event: BachsEvent) {
   const { data: seller, error: sellerError } = await admin.from('sellers').select('bachs_account_id').eq('id', sale.seller_id).maybeSingle();
   if (sellerError) throw new Error(sellerError.message);
   const eventAccount = eventAccountId(event, data);
-  if (!seller?.bachs_account_id) throw new Error('Bachs merchant account is missing.');
-  if (sale.bachs_charge_model === 'destination') {
-    const platform = await getMyAccount();
-    if (eventAccount && eventAccount !== platform.id) throw new Error('Bachs webhook platform account does not match this destination charge.');
-  } else if (eventAccount && eventAccount !== seller.bachs_account_id) {
+  if (!seller?.bachs_account_id || (eventAccount && eventAccount !== seller.bachs_account_id)) {
     throw new Error('Bachs webhook account does not match the merchant account for this sale.');
   }
 
@@ -165,7 +161,6 @@ async function handleAccountEvent(event: BachsEvent) {
     const patch: Record<string, unknown> = {};
     if (capability === 'bank_transfer') patch.bachs_bank_transfer_status = status;
     if (capability === 'payouts') patch.bachs_payouts_status = status;
-    if (capability === 'transfers') patch.bachs_transfers_status = status;
     if (capability === 'ngn_card_collection') patch.bachs_card_status = status;
     if (Object.keys(patch).length) {
       const { error } = await admin.from('sellers').update(patch).eq('id', seller.id);
