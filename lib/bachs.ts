@@ -13,12 +13,19 @@ import { env } from '@/lib/env';
 const LIVE = 'https://api.bachs.io';
 const SANDBOX = 'https://sandbox-api.bachs.io';
 
-export function bachsBase() {
-  if (process.env.BACHS_API_BASE) return process.env.BACHS_API_BASE.replace(/\/+$/, '');
-  return env('BACHS_SECRET_KEY').startsWith('sk_live') ? LIVE : SANDBOX;
+/** Secret key: BACHS_SECRET_KEY or BACHS_API_KEY (either name works). */
+export const bachsKey = () => process.env.BACHS_SECRET_KEY || env('BACHS_API_KEY');
+
+export function isBachsLive() {
+  const e = (process.env.BACHS_ENVIRONMENT ?? '').toLowerCase();
+  if (e) return e === 'live' || e === 'production' || e === 'prod';
+  return bachsKey().startsWith('sk_live');
 }
 
-export const isBachsLive = () => (process.env.BACHS_SECRET_KEY ?? '').startsWith('sk_live');
+export function bachsBase() {
+  if (process.env.BACHS_API_BASE) return process.env.BACHS_API_BASE.replace(/\/+$/, '');
+  return isBachsLive() ? LIVE : SANDBOX;
+}
 
 export class BachsError extends Error {
   status: number;
@@ -39,7 +46,7 @@ export async function bachs<T = any>(path: string, o: Opts = {}): Promise<T> {
   const url = new URL(bachsBase() + path);
   for (const [k, v] of Object.entries(o.query ?? {})) url.searchParams.set(k, v);
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${env('BACHS_SECRET_KEY')}`,
+    Authorization: `Bearer ${bachsKey()}`,
     Accept: 'application/json',
   };
   if (o.body !== undefined) headers['Content-Type'] = 'application/json';
