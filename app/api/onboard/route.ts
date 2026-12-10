@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       if (existingSeller) {
         const { error } = await admin.from('sellers').update({
           bachs_account_id: accountId,
+          bachs_payment_model: 'destination',
           bachs_connected_at: new Date().toISOString(),
           bachs_contact_email: contactEmail,
           bachs_entity_type: savedEntityType,
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
           bachs_bank_transfer_status: capabilities.bank_transfer?.status ?? 'pending',
           bachs_card_status: platform.cardEnabled ? capabilities.ngn_card_collection?.status ?? 'pending' : 'disabled',
           bachs_payouts_status: capabilities.payouts?.status ?? 'pending',
+          bachs_transfers_status: capabilities.transfers?.status ?? 'pending',
         }).eq('id', user.id);
         if (error) throw new Error(error.message);
       } else {
@@ -84,8 +86,9 @@ export async function POST(request: Request) {
         const capabilityList = await getConnectedAccountCapabilities(accountId);
         const bank = capabilityList.items?.find((c) => c.name === 'bank_transfer')?.status ?? 'pending';
         const payouts = capabilityList.items?.find((c) => c.name === 'payouts')?.status ?? 'pending';
+        const transfers = capabilityList.items?.find((c) => c.name === 'transfers')?.status ?? 'pending';
         const card = platform.cardEnabled ? capabilityList.items?.find((c) => c.name === 'ngn_card_collection')?.status ?? 'pending' : 'disabled';
-        await admin.from('sellers').update({ bachs_bank_transfer_status: bank, bachs_payouts_status: payouts, bachs_card_status: card }).eq('id', user.id);
+        await admin.from('sellers').update({ bachs_bank_transfer_status: bank, bachs_payouts_status: payouts, bachs_transfers_status: transfers, bachs_card_status: card }).eq('id', user.id);
       } catch { /* The capability.updated webhook will fill these fields if the API read is not available yet. */ }
     }
     const origin = process.env.APP_URL || new URL(request.url).origin;
