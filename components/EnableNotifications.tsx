@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { isNativeApp, registerNativePush } from '@/lib/native';
 
 type State = 'loading' | 'unsupported' | 'ios-install' | 'off' | 'denied' | 'on';
 
@@ -18,6 +19,10 @@ export default function EnableNotifications() {
 
   useEffect(() => {
     (async () => {
+      if (isNativeApp()) {
+        const r = await registerNativePush(false);
+        return setState(r === 'on' ? 'on' : r === 'denied' ? 'denied' : 'off');
+      }
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
       const standalone = window.matchMedia('(display-mode: standalone)').matches;
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -33,6 +38,10 @@ export default function EnableNotifications() {
 
   async function enable() {
     setMsg('');
+    if (isNativeApp()) {
+      const r = await registerNativePush(true);
+      return setState(r === 'on' ? 'on' : r === 'denied' ? 'denied' : 'off');
+    }
     try {
       const reg = await navigator.serviceWorker.register('/sw.js');
       await navigator.serviceWorker.ready;
@@ -84,7 +93,7 @@ export default function EnableNotifications() {
         </p>
       ) : state === 'denied' ? (
         <p className="small muted" style={{ margin: 0 }}>
-          Notifications are blocked. Allow them for this site in your browser settings, then reload.
+          Notifications are blocked. Allow them in your phone&rsquo;s Settings → Apps → Konfam (or browser settings), then reload.
         </p>
       ) : (
         <>

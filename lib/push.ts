@@ -1,5 +1,6 @@
 import webpush from 'web-push';
 import { createAdmin } from '@/lib/supabase/admin';
+import { fcmToUser } from '@/lib/fcm';
 
 let configured: boolean | null = null;
 
@@ -16,6 +17,14 @@ export type PushPayload = { title: string; body: string; url?: string; tag?: str
 
 /** Sends to every device the user has enabled. Removes dead subscriptions. Never throws. */
 export async function pushToUser(userId: string, payload: PushPayload) {
+  // Android app first (loud sound, works with the phone locked), then any browsers.
+  const app = await fcmToUser(userId, payload).catch(() => ({ sent: 0 }));
+  const web = await webPushToUser(userId, payload);
+  const sent = app.sent + web.sent;
+  return sent ? { sent } : { sent, reason: 'No phone or browser has alerts turned on yet' };
+}
+
+async function webPushToUser(userId: string, payload: PushPayload) {
   if (!setup()) return { sent: 0, reason: 'VAPID keys not set' };
   const admin = createAdmin();
   const { data: subs } = await admin.from('push_subscriptions').select('*').eq('user_id', userId);

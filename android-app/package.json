@@ -1,0 +1,17 @@
+{
+  "name": "konfam-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Konfam Android app: konfam.xyz in a native shell with loud payment alerts",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/push-notifications": "^8.1.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}
