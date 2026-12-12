@@ -36,7 +36,7 @@ async function alertOwners(
         title: '⚠️ Possible cashier fraud',
         body:
           reason === 'new_business_blocked'
-            ? `A phone used by ${who} at your shop tried to open its own Confirmed business. We blocked it.`
+            ? `A phone used by ${who} at your shop tried to open its own Konfam business. We blocked it.`
             : `A phone used by ${who} at your shop is now taking payments for a different business.`,
         url: '/staff',
         tag: `fraud-${deviceId}`,

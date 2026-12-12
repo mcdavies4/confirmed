@@ -64,7 +64,7 @@ export default function Login() {
 
   return (
     <main className="wrap stack">
-      <div className="brand"><span className="dot" /> Confirmed</div>
+      <div className="brand"><span className="dot" /> Konfam</div>
 
       {!sent ? (
         <form className="card stack" onSubmit={send}>

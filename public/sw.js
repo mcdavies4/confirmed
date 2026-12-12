@@ -1,4 +1,4 @@
-/* Confirmed service worker — payment push alerts */
+/* Konfam service worker — payment push alerts */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: 'Confirmed', body: event.data ? event.data.text() : '' };
+    data = { title: 'Konfam', body: event.data ? event.data.text() : '' };
   }
   event.waitUntil(
     self.registration.showNotification(data.title || 'Payment confirmed', {

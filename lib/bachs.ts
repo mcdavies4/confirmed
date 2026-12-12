@@ -5,7 +5,7 @@ import { env } from '@/lib/env';
  * Bachs API client (Bachs Connect, direct charges).
  * Every shop is a Bachs connected account. Sales are checkout sessions created *as that account*
  * (X-Account-Id), so the money lands in the shop's own Bachs balance and pays out to the shop's own bank.
- * Confirmed only takes `platform_fee`. Docs: https://docs.bachs.io
+ * Konfam only takes `platform_fee`. Docs: https://docs.bachs.io
  *
  * Amounts in the Bachs API are decimal strings in naira ("5000.00"), not kobo.
  */

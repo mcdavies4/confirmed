@@ -30,7 +30,7 @@ export default async function PayPage({
 
   return (
     <main className="wrap stack">
-      <div className="brand"><span className="dot" /> Confirmed</div>
+      <div className="brand"><span className="dot" /> Konfam</div>
       <div className="card pay-box">
         <div className="muted small">Pay {seller?.business_name ?? 'seller'}</div>
         <div className="pay-amount">{naira(sale.pay_amount_kobo ?? sale.amount_kobo)}</div>

@@ -32,7 +32,7 @@ export default function SecurityAlerts({ initial }: { initial: DeviceAlert[] }) 
         <div key={a.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
           <div className="small">
             {a.reason === 'new_business_blocked' ? (
-              <>A phone used by <b>{a.staff_name ?? 'a cashier'}</b> at your shop tried to open its own Confirmed business. We blocked it.</>
+              <>A phone used by <b>{a.staff_name ?? 'a cashier'}</b> at your shop tried to open its own Konfam business. We blocked it.</>
             ) : (
               <>A phone used by <b>{a.staff_name ?? 'a cashier'}</b> at your shop took payments for <b>a different business</b>.</>
             )}

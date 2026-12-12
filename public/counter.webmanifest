@@ -1,5 +1,5 @@
 {
-  "name": "Confirmed Counter",
+  "name": "Konfam Counter",
   "short_name": "Counter",
   "description": "Customer-facing payment screen",
   "start_url": "/counter",

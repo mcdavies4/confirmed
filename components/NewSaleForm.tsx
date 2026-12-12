@@ -188,7 +188,7 @@ export default function NewSaleForm({
         return (
           <div className="small muted center" style={{ marginTop: -4 }}>
             You receive <b style={{ color: 'var(--green)' }}>{naira(b.sellerKobo)}</b>
-            {' '}· {cfg.processorName} {naira(b.paystackKobo)} · Confirmed {naira(b.platformKobo)}
+            {' '}· {cfg.processorName} {naira(b.paystackKobo)} · Konfam {naira(b.platformKobo)}
           </div>
         );
       })()}

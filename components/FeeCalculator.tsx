@@ -34,7 +34,7 @@ export default function FeeCalculator({ cfg }: { cfg: PricingConfig }) {
             {cfg.feeBearer === 'subaccount' && (
               <div className="row"><span><i className="dot-ps" /> {cfg.processorName} fee ({pct(b.paystackKobo, b.amountKobo)})</span><b>{naira(b.paystackKobo)}</b></div>
             )}
-            <div className="row"><span><i className="dot-cf" /> Confirmed fee ({pct(b.platformKobo, b.amountKobo)})</span><b>{naira(b.platformKobo)}</b></div>
+            <div className="row"><span><i className="dot-cf" /> Konfam fee ({pct(b.platformKobo, b.amountKobo)})</span><b>{naira(b.platformKobo)}</b></div>
             <div className="row muted small"><span>Customer pays</span><span>{naira(b.amountKobo)} — no extra charge</span></div>
           </div>
         </>

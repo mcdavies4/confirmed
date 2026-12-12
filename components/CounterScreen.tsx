@@ -55,7 +55,7 @@ function Pairing({ onPaired }: { onPaired: (token: string) => void }) {
 
   return (
     <main className="wrap stack" style={{ paddingTop: 40 }}>
-      <div className="brand"><span className="dot" /> Confirmed counter screen</div>
+      <div className="brand"><span className="dot" /> Konfam counter screen</div>
       <form className="card stack" onSubmit={pair}>
         <h2 style={{ margin: 0 }}>Pair this screen</h2>
         <p className="muted small" style={{ margin: 0 }}>
@@ -180,7 +180,7 @@ export default function CounterScreen() {
           document.documentElement.requestFullscreen?.().catch(() => null);
         }}
       >
-        <div className="brand" style={{ justifyContent: 'center', fontSize: 28 }}><span className="dot" /> {shop?.business || 'Confirmed'}</div>
+        <div className="brand" style={{ justifyContent: 'center', fontSize: 28 }}><span className="dot" /> {shop?.business || 'Konfam'}</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 18 }}>Tap to start counter screen</div>
         <div className="muted" style={{ marginTop: 8 }}>Turns on sound and keeps the screen awake</div>
         {isIOS && (
@@ -294,7 +294,7 @@ export default function CounterScreen() {
       )}
 
       {settles}
-      <div className="c-foot">{shop?.counter} · Confirmed</div>
+      <div className="c-foot">{shop?.counter} · Konfam</div>
     </main>
   );
 }

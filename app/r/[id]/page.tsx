@@ -5,7 +5,7 @@ import { naira, shortName } from '@/lib/format';
 import PrintButton from '@/components/PrintButton';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Payment receipt — Confirmed', robots: { index: false } };
+export const metadata: Metadata = { title: 'Payment receipt — Konfam', robots: { index: false } };
 
 type Snap = { name: string; qty: number; price_kobo: number };
 
@@ -26,7 +26,7 @@ export default async function Receipt({ params }: { params: Promise<{ id: string
   if (sale.status !== 'paid') {
     return (
       <main className="wrap stack">
-        <div className="brand"><span className="dot" /> Confirmed</div>
+        <div className="brand"><span className="dot" /> Konfam</div>
         <div className="error">No receipt — this payment has not been confirmed.</div>
       </main>
     );

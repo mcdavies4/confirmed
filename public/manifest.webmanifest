@@ -1,6 +1,6 @@
 {
-  "name": "Confirmed",
-  "short_name": "Confirmed",
+  "name": "Konfam",
+  "short_name": "Konfam",
   "description": "No more fake alerts. A fresh account number for every sale.",
   "start_url": "/dashboard",
   "display": "standalone",

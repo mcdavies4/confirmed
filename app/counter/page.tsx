@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import CounterScreen from '@/components/CounterScreen';
 
 export const metadata: Metadata = {
-  title: 'Confirmed counter',
+  title: 'Konfam counter',
   robots: { index: false },
   manifest: '/counter.webmanifest',
   appleWebApp: { capable: true, title: 'Counter', statusBarStyle: 'black-translucent' },

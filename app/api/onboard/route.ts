@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          'This phone was recently used as a cashier at another business on Confirmed, so it can’t open a new business yet. Ask that owner to release it from their Staff page, or contact support.',
+          'This phone was recently used as a cashier at another business on Konfam, so it can’t open a new business yet. Ask that owner to release it from their Staff page, or contact support.',
       },
       { status: 403 }
     );

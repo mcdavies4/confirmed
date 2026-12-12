@@ -17,7 +17,7 @@ export default async function Home() {
     <>
       <PricingTicker cfg={cfg} />
       <main className="wrap hero">
-        <div className="brand"><span className="dot" /> Confirmed</div>
+        <div className="brand"><span className="dot" /> Konfam</div>
         <h1>No more fake alerts.</h1>
         <p>
           Every sale gets its own account number. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
@@ -63,7 +63,7 @@ export default async function Home() {
               <div className="small muted">
                 {cfg.paystackFlatKobo > 0 && cfg.paystackFlatWaiverUnderKobo > 0 && <>{naira(cfg.paystackFlatKobo)} waived under {naira(cfg.paystackFlatWaiverUnderKobo)} · </>}
                 capped at {naira(cfg.paystackCapKobo)}
-                {!sellerPaysPaystack && <><br /><b>Paid by Confirmed</b></>}
+                {!sellerPaysPaystack && <><br /><b>Paid by Konfam</b></>}
               </div>
             </div>
           </div>

@@ -49,8 +49,8 @@ export default function StaffManager({ initial }: { initial: StaffMember[] }) {
 
   async function invite(member: StaffMember) {
     const url = `${window.location.origin}/login`;
-    const text = `Hi ${member.name}, you've been added as a cashier on Confirmed. Open ${url} on your phone and sign in with ${member.email}.`;
-    if (navigator.share) await navigator.share({ title: 'Confirmed', text }).catch(() => {});
+    const text = `Hi ${member.name}, you've been added as a cashier on Konfam. Open ${url} on your phone and sign in with ${member.email}.`;
+    if (navigator.share) await navigator.share({ title: 'Konfam', text }).catch(() => {});
     else await navigator.clipboard?.writeText(text).catch(() => {});
     setShared(member.id);
     setTimeout(() => setShared(null), 2000);

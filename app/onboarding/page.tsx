@@ -14,7 +14,7 @@ export default async function Onboarding() {
   return (
     <main className="wrap stack">
       <div className="row">
-        <div className="brand"><span className="dot" /> Confirmed</div>
+        <div className="brand"><span className="dot" /> Konfam</div>
         <SignOutButton />
       </div>
 
@@ -28,7 +28,7 @@ export default async function Onboarding() {
       <div>
         <h2 style={{ margin: '8px 0 4px' }}>Set up your business</h2>
         <p className="muted" style={{ margin: 0 }}>
-          Payments go straight to your own account. Confirmed never holds your money.
+          Payments go straight to your own account. Konfam never holds your money.
         </p>
       </div>
       {newShopProvider() === 'bachs' ? <BachsOnboardingForm /> : <OnboardingForm />}

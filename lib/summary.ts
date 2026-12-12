@@ -125,7 +125,7 @@ export function renderSummaryEmail(s: DaySummary, appUrl: string) {
   ].filter(Boolean);
 
   const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#0b1f17">
-  <div style="font-weight:800;font-size:18px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px"></span>Confirmed</div>
+  <div style="font-weight:800;font-size:18px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px"></span>Konfam</div>
   <h1 style="font-size:22px;margin:14px 0 2px">${esc(s.businessName)}</h1>
   <div style="color:#6b7280;font-size:14px">${nice} · shop code ${s.shopCode}</div>
   <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:16px;margin:18px 0">
@@ -139,7 +139,7 @@ export function renderSummaryEmail(s: DaySummary, appUrl: string) {
   ${closes ? `<h3 style="font-size:15px;margin:0 0 6px">Till close (cash)</h3><table style="width:100%;border-collapse:collapse;margin-bottom:18px"><tr><th style="${th}">Name</th><th style="${th}">Expected</th><th style="${th}">Counted</th><th style="${th}">Result</th></tr>${closes}</table>` : ''}
   ${items ? `<h3 style="font-size:15px;margin:0 0 6px">Top items</h3><ul style="margin:0 0 18px;padding-left:20px;font-size:14px;line-height:1.6">${items}</ul>` : ''}
   <a href="${appUrl}/reports?date=${s.date}" style="display:inline-block;background:#22c55e;color:#052e16;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px">Open full report</a>
-  <p style="font-size:12px;color:#9ca3af;margin-top:22px">Transfers are confirmed by the payment provider, never by screenshots or SMS. Cash and POS are what your staff recorded. Turn this email off in Confirmed → Settings.</p>
+  <p style="font-size:12px;color:#9ca3af;margin-top:22px">Transfers are confirmed by the payment provider, never by screenshots or SMS. Cash and POS are what your staff recorded. Turn this email off in Konfam → Settings.</p>
 </div>`;
 
   const subject = `${s.businessName}: ${naira(total)} today${s.closes.some((c) => c.diff < 0) ? ' · ⚠️ till short' : ''}`;

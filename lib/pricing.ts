@@ -1,8 +1,8 @@
 // Shared by server and client. Server reads env via pricingConfig() and passes the result down.
 
 export type PricingConfig = {
-  platformPercent: number; // Confirmed's % of each sale
-  platformCapKobo: number; // max Confirmed fee per sale
+  platformPercent: number; // Konfam's % of each sale
+  platformCapKobo: number; // max Konfam fee per sale
   freeUnderKobo: number; // no Konfam fee on sales below this
   planMonthlyKobo: number; // flat monthly plan price (0 = no plan offered)
   paystackPercent: number;
@@ -26,7 +26,7 @@ function num(v: string | undefined, fallback: number) {
 }
 
 /**
- * Server only (reads env). Confirmed 0.5% capped at ₦500.
+ * Server only (reads env). Konfam 0.5% capped at ₦500.
  * Bachs (default): 1% capped at ₦300 on NGN bank transfers, paid by the shop.
  * Paystack: 1.5% + ₦100, ₦100 waived under ₦2,500, capped at ₦2,000.
  * The "paystack*" field names are kept for compatibility; they hold whichever processor's rates apply.

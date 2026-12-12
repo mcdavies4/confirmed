@@ -80,7 +80,7 @@ export default function EnableNotifications() {
       <div style={{ fontWeight: 700 }}>🔔 Get every payment on your phone</div>
       {state === 'ios-install' ? (
         <p className="small muted" style={{ margin: 0 }}>
-          On iPhone: tap Share → <b>Add to Home Screen</b>, open Confirmed from your home screen, then turn on alerts here.
+          On iPhone: tap Share → <b>Add to Home Screen</b>, open Konfam from your home screen, then turn on alerts here.
         </p>
       ) : state === 'denied' ? (
         <p className="small muted" style={{ margin: 0 }}>

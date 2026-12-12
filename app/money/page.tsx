@@ -165,7 +165,7 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
         </div>
         <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo || !dest?.usable} />
         <p className="small muted" style={{ margin: 0 }}>
-          Your money sits in your own Bachs account, not with Confirmed. A small Bachs payout fee applies to each payout.
+          Your money sits in your own Bachs account, not with Konfam. A small Bachs payout fee applies to each payout.
         </p>
       </div>
 

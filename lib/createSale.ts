@@ -67,7 +67,7 @@ async function insertSale(row: Record<string, unknown>): Promise<Sale> {
 async function createBachsSale(o: Input): Promise<Sale> {
   if (!o.seller.bachs_account_id) throw new Error('This business is not connected to Bachs yet.');
   if (!o.seller.bachs_ready) {
-    throw new Error('Bachs is still verifying this business. The owner should open Confirmed and tap “Finish verification”.');
+    throw new Error('Bachs is still verifying this business. The owner should open Konfam and tap “Finish verification”.');
   }
 
   const id = crypto.randomUUID();

@@ -1,8 +1,8 @@
-# Confirmed
+# Konfam
 
 No more fake alerts. Each sale gets its own one-time account number from Paystack ("Pay with Transfer").
 The seller's phone turns green and **says the amount out loud** only after Paystack confirms the money landed.
-Money settles straight to the seller's bank through a Paystack subaccount, so Confirmed never holds funds.
+Money settles straight to the seller's bank through a Paystack subaccount, so Konfam never holds funds.
 
 **Stack:** Next.js 15 (App Router) · Supabase (auth, Postgres, Realtime) · Paystack · deploys on Vercel.
 
@@ -33,10 +33,10 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
 - **Adding staff:** go to Staff, then Add cashier (name and email), then Send invite. The cashier signs in at `/login`
   with that email and is linked to the business automatically. **Turn off** removes their access instantly.
 - **Owner alerts:** tap "Turn on payment alerts" on the dashboard to get a web push for each payment, saying who took it.
-  While the dashboard is open, the owner's phone also says cashiers' payments out loud. On iPhone, Confirmed has to be
+  While the dashboard is open, the owner's phone also says cashiers' payments out loud. On iPhone, Konfam has to be
   added to the Home Screen first (iOS 16.4+).
 - **Reports:** pick a date to see each cashier's confirmed total, how many sales weren't paid, the full list, and a
-  CSV download. At close, each cashier's Confirmed figure is exactly what they should account for.
+  CSV download. At close, each cashier's Konfam figure is exactly what they should account for.
 - **Security:** row-level security means a cashier can't read another cashier's sales even from the API.
 
 ## v0.9: Pay another way (card, USSD, bank app)
@@ -122,7 +122,7 @@ Money settles straight to the seller's bank through a Paystack subaccount, so Co
 
 ## v0.4: Anti-fraud (stopping a cashier from using their own account)
 
-The risk: a cashier opens their own Confirmed business under your shop's name and takes payments into it at your till.
+The risk: a cashier opens their own Konfam business under your shop's name and takes payments into it at your till.
 
 - **Shop code:** every business gets a 5-digit code. It shows on every sale screen, the green "paid" screen and buyer pay links.
   Owners print a counter sign from `/sign` that tells customers to check the code.
@@ -164,7 +164,7 @@ voice alert without moving money. Keep it `false` in production.
 
 ### 5. Deploy
 ```bash
-git init && git add . && git commit -m "Confirmed v0.1"
+git init && git add . && git commit -m "Konfam v0.1"
 git remote add origin git@github.com:mcdavies4/confirmed.git
 git push -u origin main
 ```
@@ -197,7 +197,7 @@ Import the repo into Vercel, add the env vars, and deploy.
 ## v1.0 — Bachs replaces Paystack for new shops
 
 Each shop is a **Bachs Connect connected account**. Sales are *direct charges*: the checkout is created as the shop
-(`X-Account-Id`), money lands in the shop's own Bachs balance and pays out to the shop's own bank. Confirmed only
+(`X-Account-Id`), money lands in the shop's own Bachs balance and pays out to the shop's own bank. Konfam only
 takes `platform_fee`. Shops created before v1.0 stay on Paystack (`sellers.provider`).
 
 - Setup: business name → Bachs hosted onboarding (BVN, ID check, payout bank) → back to `/api/bachs/refresh`.

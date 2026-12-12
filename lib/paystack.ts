@@ -77,7 +77,7 @@ export async function chargeBankTransfer(input: {
   subaccount: string;
   bearer: 'account' | 'subaccount';
   expiresAt: string;
-  transactionChargeKobo?: number; // Confirmed's fee in kobo; overrides the subaccount's percentage
+  transactionChargeKobo?: number; // Konfam's fee in kobo; overrides the subaccount's percentage
   metadata?: Record<string, unknown>;
 }) {
   const r = await ps<TransferCharge>('/charge', {
