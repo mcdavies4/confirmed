@@ -6,7 +6,7 @@ import { getMembership } from '@/lib/membership';
 import { pricingConfig } from '@/lib/pricing';
 import { getDeviceId, newBusinessBlocked } from '@/lib/devices';
 import { newShopProvider } from '@/lib/env';
-import { createConnectedAccount, onboardingLink, sellerPaysFee, accountState } from '@/lib/bachs';
+import { createConnectedAccount, onboardingLink, sellerPaysFee, accountState, addPayoutDestination } from '@/lib/bachs';
 
 async function insertWithShopCode(row: Record<string, unknown>) {
   const admin = createAdmin();
@@ -64,10 +64,17 @@ export async function POST(request: Request) {
         bachs_ready: state.ready,
         bachs_status: state.status,
       });
+      // Payout bank chosen in Konfam (OPay, Moniepoint, any bank Bachs supports). Never blocks setup.
+      let bankWarning: string | null = null;
+      if (bankCode && /^\d{10}$/.test(accountNumber)) {
+        await addPayoutDestination(acct.id, { bankCode, accountNumber, label: businessName }).catch((e) => {
+          bankWarning = `Payout bank not saved: ${(e as Error).message}. Add it later on the Money page.`;
+        });
+      }
       const origin = process.env.APP_URL || new URL(request.url).origin;
-      // Bachs's own page collects BVN / ID check and the bank the shop is paid into.
+      // Bachs's own page still does the BVN / ID check (required by law).
       const url = await onboardingLink(acct.id, origin).catch(() => null);
-      return NextResponse.json({ ok: true, url });
+      return NextResponse.json({ ok: true, url, bankWarning });
     } catch (e) {
       return NextResponse.json({ error: (e as Error).message }, { status: 502 });
     }

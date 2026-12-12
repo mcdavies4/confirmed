@@ -136,19 +136,68 @@ export function accountState(a: BachsAccount): AccountState {
   return { ready: false, status: due.length ? 'needs_info' : 'checking' };
 }
 
-export type PayoutDestination = { id: string; account_name: string | null; bank_name: string | null; account_number: string | null; is_default: boolean };
+export type PayoutDestination = {
+  id: string;
+  account_name: string | null;
+  bank_name: string | null;
+  account_number: string | null;
+  is_default: boolean;
+  usable: boolean;
+  status: string;
+};
+
+function mapDestination(d: any): PayoutDestination {
+  const status = String(d.status ?? 'active').toLowerCase();
+  return {
+    id: d.id ?? d.destination_id,
+    account_name: d.account_name ?? d.name ?? null,
+    bank_name: d.bank_name ?? null,
+    account_number: d.account_number ?? d.account_number_last4 ?? null,
+    is_default: !!d.is_default,
+    usable: d.is_usable ?? (status === 'active' || status === 'verified'),
+    status,
+  };
+}
 
 export async function payoutDestinations(accountId: string): Promise<PayoutDestination[]> {
   const r = await bachs('/v1/payouts/destinations', { accountId });
   return list(r)
     .filter((d: any) => !d.currency || d.currency === 'NGN')
-    .map((d: any) => ({
-      id: d.id ?? d.destination_id,
-      account_name: d.account_name ?? d.name ?? null,
-      bank_name: d.bank_name ?? null,
-      account_number: d.account_number ?? d.account_number_last4 ?? null,
-      is_default: !!d.is_default,
-    }));
+    .map(mapDestination);
+}
+
+/** Best destination to pay out to: default+usable, then any usable, then default. */
+export function pickDestination(dests: PayoutDestination[]) {
+  return (
+    dests.find((d) => d.is_default && d.usable) ?? dests.find((d) => d.usable) ?? dests.find((d) => d.is_default) ?? dests[0] ?? null
+  );
+}
+
+export type Bank = { code: string; name: string };
+
+/** Banks Bachs can pay into in Nigeria (includes fintech banks if Bachs supports them). */
+export async function listBanks(): Promise<Bank[]> {
+  const r = await bachs<any>('/v1/reference/banks', { query: { country: 'NG' } });
+  const banks = (r?.banks ?? list(r)) as any[];
+  return banks
+    .map((b) => ({ code: String(b.code ?? ''), name: String(b.name ?? '') }))
+    .filter((b) => b.code && b.name)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Adds the shop's own bank as a payout destination, from inside Konfam (no Bachs website needed). */
+export async function addPayoutDestination(accountId: string, o: { bankCode: string; accountNumber: string; label: string }) {
+  const d = await bachs<any>('/v1/payouts/destinations', {
+    accountId,
+    body: { currency: 'NGN', type: 'bank_account', bank_code: o.bankCode, account_number: o.accountNumber, name: o.label.slice(0, 60) },
+    idempotencyKey: `pd-${accountId}-${o.bankCode}-${o.accountNumber}`,
+  });
+  const dest = mapDestination(d);
+  // Make it the default so payouts go there. Best effort: some states can't be default until reviewed.
+  await bachs(`/v1/payouts/destinations/${encodeURIComponent(dest.id)}`, { method: 'PATCH', accountId, body: { is_default: true } })
+    .then(() => (dest.is_default = true))
+    .catch(() => null);
+  return dest;
 }
 
 // ---------- sales ----------
@@ -280,9 +329,9 @@ export async function payoutAvailable(accountId: string, reference: string) {
   const { availableKobo } = await balance(accountId);
   const amount = availableKobo - fee;
   if (amount < min) return { skipped: true as const, availableKobo };
-  const dests = await payoutDestinations(accountId);
-  const dest = dests.find((d) => d.is_default) ?? dests[0];
-  if (!dest) throw new Error('No payout bank account on this shop yet. Finish verification first.');
+  const dest = pickDestination(await payoutDestinations(accountId));
+  if (!dest) throw new Error('Add your payout bank on the Money page first.');
+  if (!dest.usable) throw new Error(`Bachs is still reviewing your payout bank (${dest.bank_name ?? 'bank'}). Try again shortly.`);
   const p = await bachs<any>('/v1/payouts', {
     body: { destination: dest.id, amount: toNaira(amount), reference },
     accountId,

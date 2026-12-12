@@ -7,7 +7,8 @@ import OwnerTabs from '@/components/OwnerTabs';
 import SignOutButton from '@/components/SignOutButton';
 import SyncSettlementsButton from '@/components/SyncSettlementsButton';
 import WithdrawButton from '@/components/WithdrawButton';
-import { balance, listPayouts, type Balance, type Payout } from '@/lib/bachs';
+import PayoutBankForm from '@/components/PayoutBankForm';
+import { balance, listPayouts, payoutDestinations, pickDestination, type Balance, type Payout, type PayoutDestination } from '@/lib/bachs';
 import { refreshBachsSeller } from '@/lib/bachsSeller';
 
 export const dynamic = 'force-dynamic';
@@ -118,11 +119,19 @@ export default async function MoneyPage() {
 async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: string; businessName: string; accountId: string | null }) {
   let bal: Balance | null = null;
   let payouts: Payout[] = [];
+  let dest: PayoutDestination | null = null;
   let error = '';
   if (accountId) {
     await refreshBachsSeller({ sellerId }).catch(() => null); // keeps the "settles to" bank current
     try {
-      [bal, payouts] = await Promise.all([balance(accountId), listPayouts(accountId).catch(() => [])]);
+      const [b, p, d] = await Promise.all([
+        balance(accountId),
+        listPayouts(accountId).catch(() => []),
+        payoutDestinations(accountId).catch(() => []),
+      ]);
+      bal = b;
+      payouts = p;
+      dest = pickDestination(d);
     } catch (e) {
       error = (e as Error).message;
     }
@@ -143,6 +152,10 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
 
       {error && <div className="error">Couldn&rsquo;t reach Bachs: {error}</div>}
 
+      <PayoutBankForm
+        current={dest ? { bank: dest.bank_name, last4: dest.account_number ? String(dest.account_number).slice(-4) : null, name: dest.account_name, status: dest.status } : null}
+      />
+
       <div className="card stack" style={{ gap: 6 }}>
         <div className="small muted">Ready to send to your bank</div>
         <div className="total" style={{ color: 'var(--green)' }}>{naira(bal?.availableKobo ?? 0)}</div>
@@ -150,7 +163,7 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
           {naira(bal?.pendingKobo ?? 0)} more is still settling at Bachs.
           {seller?.account_name ? <> Pays into {seller.account_name} · {seller.bank_name ?? 'Bank'} ••{String(seller.account_number ?? '').slice(-4)}</> : null}
         </div>
-        <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo} />
+        <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo || !dest?.usable} />
         <p className="small muted" style={{ margin: 0 }}>
           Your money sits in your own Bachs account, not with Confirmed. A small Bachs payout fee applies to each payout.
         </p>

@@ -1,5 +1,5 @@
 import { createAdmin } from '@/lib/supabase/admin';
-import { accountState, getConnectedAccount, payoutDestinations } from '@/lib/bachs';
+import { accountState, getConnectedAccount, payoutDestinations, pickDestination } from '@/lib/bachs';
 
 /** Reads the shop's Bachs account and stores whether it can take payments and which bank it pays out to. */
 export async function refreshBachsSeller(by: { sellerId?: string; accountId?: string }) {
@@ -18,7 +18,7 @@ export async function refreshBachsSeller(by: { sellerId?: string; accountId?: st
   };
 
   const dests = await payoutDestinations(seller.bachs_account_id).catch(() => []);
-  const dest = dests.find((d) => d.is_default) ?? dests[0];
+  const dest = pickDestination(dests);
   if (dest) {
     if (dest.account_name) update.account_name = dest.account_name;
     if (dest.bank_name) update.bank_name = dest.bank_name;

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 /** New shops: name + type here; BVN/ID check and payout bank happen on Bachs's secure page. */
@@ -7,7 +7,19 @@ export default function BachsOnboardingForm() {
   const router = useRouter();
   const [businessName, setBusinessName] = useState('');
   const [entityType, setEntityType] = useState<'individual' | 'company'>('individual');
+  const [banks, setBanks] = useState<{ code: string; name: string }[]>([]);
+  const [filter, setFilter] = useState('');
+  const [bankCode, setBankCode] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/bachs/banks').then((r) => r.json()).then((j) => setBanks(j.banks ?? [])).catch(() => null);
+  }, []);
+  const shown = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return f ? banks.filter((b) => b.name.toLowerCase().includes(f)) : banks;
+  }, [banks, filter]);
   const [error, setError] = useState('');
 
   async function submit(e: React.FormEvent) {
@@ -17,7 +29,7 @@ export default function BachsOnboardingForm() {
     const res = await fetch('/api/onboard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ businessName, entityType }),
+      body: JSON.stringify({ businessName, entityType, bankCode, accountNumber }),
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -51,12 +63,32 @@ export default function BachsOnboardingForm() {
           <option value="company">Registered company (RC number)</option>
         </select>
       </div>
+      <div>
+        <label htmlFor="bank">Bank your money is paid into</label>
+        <input placeholder="Search — OPay, Moniepoint, GTBank…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <select id="bank" value={bankCode} onChange={(e) => setBankCode(e.target.value)} style={{ marginTop: 6 }}>
+          <option value="">{banks.length ? 'Choose bank' : 'Loading banks…'}</option>
+          {shown.map((b) => (
+            <option key={b.code} value={b.code}>{b.name}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor="acct">Account number</label>
+        <input
+          id="acct"
+          inputMode="numeric"
+          placeholder="10 digits"
+          value={accountNumber}
+          onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+        />
+      </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Next you&rsquo;ll go to <b>Bachs</b>, our licensed payment partner, to confirm who you are (BVN and a quick ID check) and
-        choose the bank account your money is paid into. It takes about 3 minutes.
+        Next, <b>Bachs</b>, our licensed payment partner, does a quick BVN and ID check (about 3 minutes). Then you&rsquo;re back here
+        ready to sell.
       </p>
       {error && <div className="error">{error}</div>}
-      <button className="btn" disabled={busy || !businessName.trim()}>
+      <button className="btn" disabled={busy || !businessName.trim() || !bankCode || accountNumber.length !== 10}>
         {busy ? 'Opening Bachs…' : 'Continue to verification'}
       </button>
     </form>

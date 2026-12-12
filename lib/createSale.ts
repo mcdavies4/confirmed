@@ -65,7 +65,7 @@ async function createBachsSale(o: Input): Promise<Sale> {
 
   const id = crypto.randomUUID();
   const reference = newReference();
-  const appUrl = process.env.APP_URL || 'https://confirmed-chi.vercel.app';
+  const appUrl = process.env.APP_URL || 'https://www.konfam.xyz';
   const back = o.billId ? `${appUrl}/b/${o.billId}?done=${id}` : `${appUrl}/pay/${id}?done=1`;
 
   const co = await createSaleCheckout({
