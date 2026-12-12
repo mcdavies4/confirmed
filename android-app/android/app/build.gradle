@@ -23,9 +23,9 @@ android {
             def ks = System.getenv("KONFAM_KEYSTORE_PATH")
             if (ks) {
                 storeFile file(ks)
-                storePassword System.getenv("KONFAM_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KONFAM_KEY_ALIAS")
-                keyPassword System.getenv("KONFAM_KEY_PASSWORD")
+                storePassword System.getenv("KONFAM_KEYSTORE_PASSWORD")?.trim()
+                keyAlias System.getenv("KONFAM_KEY_ALIAS")?.trim()
+                keyPassword System.getenv("KONFAM_KEY_PASSWORD")?.trim()
             }
         }
     }
