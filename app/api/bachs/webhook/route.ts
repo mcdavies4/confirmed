@@ -3,6 +3,7 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { settleSale } from '@/lib/settle';
 import { validBachsSignature } from '@/lib/bachs';
 import { refreshBachsSeller } from '@/lib/bachsSeller';
+import { confirmPlanPayment } from '@/lib/plan';
 import { env } from '@/lib/env';
 
 export const runtime = 'nodejs';
@@ -46,6 +47,10 @@ export async function POST(request: Request) {
       if (!sale && d.reference) ({ data: sale } = await admin.from('sales').select(cols).eq('reference', d.reference).maybeSingle());
       if (!sale && chargeId) ({ data: sale } = await admin.from('sales').select(cols).eq('charge_id', chargeId).maybeSingle());
       if (sale && sale.status !== 'paid') await settleSale(sale, chargeId);
+      // Monthly plan payments are checkouts on Konfam's own account.
+      if (!sale && (d.reference?.startsWith('KPLAN-') || d.checkout_id)) {
+        await confirmPlanPayment({ checkoutId: d.checkout_id ?? null, reference: d.reference ?? null }, chargeId);
+      }
     } else if (type === 'account.updated' || type === 'capability.updated' || type === 'account.tasks_requested') {
       const accountId = event.account ?? d.account ?? (d.id?.startsWith('acct_') ? d.id : null) ?? event.organization_id;
       if (accountId) await refreshBachsSeller({ accountId });

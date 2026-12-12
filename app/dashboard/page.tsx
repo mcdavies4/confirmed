@@ -71,7 +71,7 @@ export default async function Dashboard() {
   const paid = list.filter((s) => s.status === 'paid');
   const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
 
-  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code, voice_lang, provider, bachs_ready, bachs_status').eq('id', m.sellerId).maybeSingle();
+  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code, voice_lang, provider, bachs_ready, bachs_status, plan_until').eq('id', m.sellerId).maybeSingle();
   let tq = supabase
     .from('till_entries')
     .select('id, kind, amount_kobo, note, created_at, created_by_name')
@@ -144,7 +144,7 @@ export default async function Dashboard() {
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
 
       <NewSaleForm
-        cfg={pricingConfig(shopRow?.provider)}
+        cfg={shopRow?.plan_until && Date.parse(shopRow.plan_until) > Date.now() ? { ...pricingConfig(shopRow?.provider), platformPercent: 0 } : pricingConfig(shopRow?.provider)}
         showFees={isOwner}
         items={items.map(({ id, name, price_kobo }) => ({ id, name, price_kobo }))}
         counters={counters}

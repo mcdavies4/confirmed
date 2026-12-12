@@ -3,6 +3,8 @@
 export type PricingConfig = {
   platformPercent: number; // Confirmed's % of each sale
   platformCapKobo: number; // max Confirmed fee per sale
+  freeUnderKobo: number; // no Konfam fee on sales below this
+  planMonthlyKobo: number; // flat monthly plan price (0 = no plan offered)
   paystackPercent: number;
   paystackFlatKobo: number;
   paystackFlatWaiverUnderKobo: number; // flat fee waived below this amount
@@ -34,7 +36,9 @@ export function pricingConfig(provider?: string | null): PricingConfig {
   if (p === 'bachs') {
     return {
       platformPercent: num(process.env.PLATFORM_FEE_PERCENT, 0.5),
-      platformCapKobo: Math.round(num(process.env.PLATFORM_FEE_CAP_NAIRA, 500) * 100),
+      platformCapKobo: Math.round(num(process.env.PLATFORM_FEE_CAP_NAIRA, 200) * 100),
+      freeUnderKobo: Math.round(num(process.env.PLATFORM_FREE_UNDER_NAIRA, 1000) * 100),
+      planMonthlyKobo: Math.round(num(process.env.PLAN_MONTHLY_NAIRA, 5000) * 100),
       paystackPercent: num(process.env.BACHS_FEE_PERCENT, 1),
       paystackFlatKobo: Math.round(num(process.env.BACHS_FEE_FLAT_NAIRA, 0) * 100),
       paystackFlatWaiverUnderKobo: 0,
@@ -45,7 +49,9 @@ export function pricingConfig(provider?: string | null): PricingConfig {
   }
   return {
     platformPercent: num(process.env.PLATFORM_FEE_PERCENT, 0.5),
-    platformCapKobo: Math.round(num(process.env.PLATFORM_FEE_CAP_NAIRA, 500) * 100),
+    platformCapKobo: Math.round(num(process.env.PLATFORM_FEE_CAP_NAIRA, 200) * 100),
+    freeUnderKobo: Math.round(num(process.env.PLATFORM_FREE_UNDER_NAIRA, 1000) * 100),
+    planMonthlyKobo: Math.round(num(process.env.PLAN_MONTHLY_NAIRA, 5000) * 100),
     paystackPercent: num(process.env.PAYSTACK_FEE_PERCENT, 1.5),
     paystackFlatKobo: Math.round(num(process.env.PAYSTACK_FEE_FLAT_NAIRA, 100) * 100),
     paystackFlatWaiverUnderKobo: Math.round(num(process.env.PAYSTACK_FLAT_WAIVED_UNDER_NAIRA, 2500) * 100),
@@ -62,6 +68,7 @@ export function paystackFee(amountKobo: number, c: PricingConfig) {
 }
 
 export function platformFee(amountKobo: number, c: PricingConfig) {
+  if (c.platformPercent <= 0 || amountKobo < c.freeUnderKobo) return 0;
   const pct = Math.round((amountKobo * c.platformPercent) / 100);
   return c.platformCapKobo > 0 ? Math.min(c.platformCapKobo, pct) : pct;
 }

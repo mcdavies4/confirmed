@@ -6,14 +6,17 @@ import SignOutButton from '@/components/SignOutButton';
 import SettingsForm from '@/components/SettingsForm';
 import EnableNotifications from '@/components/EnableNotifications';
 import CountersManager, { type CounterItem } from '@/components/CountersManager';
+import PlanCard from '@/components/PlanCard';
+import { pricingConfig } from '@/lib/pricing';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+  const { plan } = await searchParams;
   const { user, m } = await requireOwner();
   const { data: s } = await createAdmin()
     .from('sellers')
-    .select('voice_lang, email_summary, shop_code')
+    .select('voice_lang, email_summary, shop_code, provider, plan_until, payout_mode')
     .eq('id', m.sellerId)
     .maybeSingle();
 
@@ -30,6 +33,14 @@ export default async function SettingsPage() {
         <SignOutButton />
       </div>
       <OwnerTabs active="/settings" />
+      {s?.provider === 'bachs' && (
+        <PlanCard
+          planUntil={s.plan_until ?? null}
+          priceKobo={pricingConfig('bachs').planMonthlyKobo}
+          payoutMode={s.payout_mode === 'manual' ? 'manual' : 'nightly'}
+          notice={plan ?? null}
+        />
+      )}
       <CountersManager initial={(counters ?? []) as CounterItem[]} />
       <SettingsForm voice={asVoice(s?.voice_lang)} emailSummary={s?.email_summary ?? true} email={user.email ?? ''} />
       <EnableNotifications />

@@ -285,10 +285,10 @@ export async function transferInstructions(checkoutUrl: string): Promise<Transfe
   }
 }
 
-export const getCheckout = (accountId: string, id: string) =>
+export const getCheckout = (accountId: string | null, id: string) =>
   bachs<any>(`/v1/checkout-sessions/${encodeURIComponent(id)}`, { accountId });
 
-export const getPayment = (accountId: string, id: string) => bachs<any>(`/v1/payments/${encodeURIComponent(id)}`, { accountId });
+export const getPayment = (accountId: string | null, id: string) => bachs<any>(`/v1/payments/${encodeURIComponent(id)}`, { accountId });
 
 /** Charge id a checkout produced, whatever the field is called. */
 export function chargeIdOf(co: any): string | null {

@@ -4,8 +4,14 @@ import { chargeBankTransfer } from '@/lib/paystack';
 import { createSaleCheckout, transferInstructions } from '@/lib/bachs';
 import { newReference, type Sale } from '@/lib/format';
 import { pricingConfig, platformFee } from '@/lib/pricing';
+import { planActive } from '@/lib/plan';
 
-export const SELLER_CHARGE_COLS = 'id, business_name, subaccount_code, provider, bachs_account_id, bachs_ready';
+/** Konfam's cut: nothing on the monthly plan, nothing on small sales, otherwise % with a cap. */
+function konfamFee(o: { seller: { plan_until?: string | null }; amountKobo: number }, provider: 'bachs' | 'paystack') {
+  return planActive(o.seller.plan_until) ? 0 : platformFee(o.amountKobo, pricingConfig(provider));
+}
+
+export const SELLER_CHARGE_COLS = 'id, business_name, subaccount_code, provider, bachs_account_id, bachs_ready, plan_until';
 
 export type SellerForCharge = {
   id: string;
@@ -14,6 +20,7 @@ export type SellerForCharge = {
   provider?: string | null;
   bachs_account_id?: string | null;
   bachs_ready?: boolean | null;
+  plan_until?: string | null;
 };
 
 type Input = {
@@ -71,7 +78,7 @@ async function createBachsSale(o: Input): Promise<Sale> {
   const co = await createSaleCheckout({
     accountId: o.seller.bachs_account_id,
     amountKobo: o.amountKobo,
-    platformFeeKobo: platformFee(o.amountKobo, pricingConfig('bachs')),
+    platformFeeKobo: konfamFee(o, 'bachs'),
     reference,
     saleId: id,
     email: walkinEmail(reference),
@@ -114,7 +121,7 @@ async function createPaystackSale(o: Input): Promise<Sale> {
     subaccount: o.seller.subaccount_code,
     bearer: cfg.feeBearer,
     expiresAt,
-    transactionChargeKobo: platformFee(o.amountKobo, cfg),
+    transactionChargeKobo: konfamFee(o, 'paystack'),
     metadata: { seller_id: o.seller.id, created_by: o.createdBy, cashier: o.createdByName, bill_id: o.billId ?? null },
   });
 

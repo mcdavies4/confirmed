@@ -43,12 +43,20 @@ export default async function Home() {
 
           <div className="price-grid">
             <div className="card price-card">
-              <div className="small muted">Confirmed</div>
+              <div className="small muted">Konfam · pay as you go</div>
               <div className="price">{cfg.platformPercent}%</div>
               <div className="small muted">
                 {cfg.platformCapKobo > 0 ? <>never more than <b>{naira(cfg.platformCapKobo)}</b> a sale</> : 'per sale'}
+                {cfg.freeUnderKobo > 0 && <><br /><b>Free</b> on sales under {naira(cfg.freeUnderKobo)}</>}
               </div>
             </div>
+            {cfg.planMonthlyKobo > 0 && (
+              <div className="card price-card">
+                <div className="small muted">Konfam · monthly plan</div>
+                <div className="price">{naira(cfg.planMonthlyKobo)}</div>
+                <div className="small muted">a month · <b>no Konfam fee</b> on any sale</div>
+              </div>
+            )}
             <div className="card price-card">
               <div className="small muted">{cfg.processorName} (payment processing)</div>
               <div className="price">{cfg.paystackPercent}%{cfg.paystackFlatKobo > 0 && <> + {naira(cfg.paystackFlatKobo)}</>}</div>
@@ -69,7 +77,8 @@ export default async function Home() {
             <span>✓ Payer&rsquo;s name and bank on every receipt</span>
             <span>✓ Instant alert on the owner&rsquo;s phone, with which cashier took it</span>
             <span>✓ Daily report per cashier + CSV download</span>
-            <span>✓ Money goes to your own account and pays out to your bank — we never hold it</span>
+            <span>✓ Money goes to your own account and pays out to your bank every night — we never hold it</span>
+            <span>✓ No POS machine to buy or rent, no paper rolls — any phone works as the counter screen</span>
           </div>
 
           <p className="small muted" style={{ margin: 0 }}>
