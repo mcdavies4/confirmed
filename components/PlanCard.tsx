@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { isNativeApp } from '@/lib/native';
 
 /** Monthly plan (no Konfam fee per sale) + nightly vs manual payouts. Owners only. */
 export default function PlanCard({
@@ -18,6 +19,9 @@ export default function PlanCard({
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState(payoutMode);
   const [err, setErr] = useState('');
+  // Google Play billing rules: no plan purchase inside the Android app. Status only.
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(isNativeApp()), []);
   const active = !!planUntil && Date.parse(planUntil) > Date.now();
   const until = planUntil ? new Date(planUntil).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
   const price = `₦${(priceKobo / 100).toLocaleString('en-NG')}`;
@@ -48,7 +52,7 @@ export default function PlanCard({
           <b>Pay as you go · small Konfam fee per sale (free under ₦1,000)</b>
         )}
       </div>
-      {priceKobo > 0 && (
+      {priceKobo > 0 && !inApp && (
         <>
           <p className="small muted" style={{ margin: 0 }}>
             {price} a month removes Konfam&rsquo;s fee from every sale. Worth it once you take more than about {price} in Konfam fees a

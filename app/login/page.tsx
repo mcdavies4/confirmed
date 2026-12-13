@@ -11,6 +11,8 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [cooldown, setCooldown] = useState(0);
+  const [usePassword, setUsePassword] = useState(false);
+  const [password, setPassword] = useState('');
 
   useEffect(() => {
     if (!cooldown) return;
@@ -47,6 +49,18 @@ export default function Login() {
     setCooldown(60);
   }
 
+  // Accounts given a password (e.g. Google Play reviewers) sign in without an email code.
+  async function passwordSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    const { error } = await createClient().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+    setBusy(false);
+    if (error) return setError('Wrong email or password.');
+    router.replace('/dashboard');
+    router.refresh();
+  }
+
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -66,7 +80,22 @@ export default function Login() {
     <main className="wrap stack">
       <div className="brand"><span className="dot" /> Konfam</div>
 
-      {!sent ? (
+      {usePassword ? (
+        <form className="card stack" onSubmit={passwordSignIn}>
+          <h2 style={{ margin: 0 }}>Sign in with a password</h2>
+          <div>
+            <label htmlFor="pemail">Email</label>
+            <input id="pemail" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="pw">Password</label>
+            <input id="pw" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+          {error && <div className="error">{error}</div>}
+          <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <button type="button" className="btn ghost small" onClick={() => { setUsePassword(false); setError(''); }}>Use an email code instead</button>
+        </form>
+      ) : !sent ? (
         <form className="card stack" onSubmit={send}>
           <h2 style={{ margin: 0 }}>Sign in</h2>
           <p className="small muted" style={{ margin: 0 }}>We&rsquo;ll email you a 6-digit code. No password needed.</p>
@@ -85,6 +114,9 @@ export default function Login() {
           {error && <div className="error">{error}</div>}
           <button className="btn" disabled={busy || cooldown > 0}>
             {busy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s` : 'Email me a code'}
+          </button>
+          <button type="button" className="btn ghost small" onClick={() => { setUsePassword(true); setError(''); }}>
+            Sign in with a password
           </button>
         </form>
       ) : (
