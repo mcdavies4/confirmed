@@ -33,6 +33,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <SignOutButton />
       </div>
       <OwnerTabs active="/settings" />
+      <a className="card row" href="/how-to" style={{ textDecoration: 'none', color: 'inherit' }}>
+        <span><b>▶ How to set up Konfam</b><br /><span className="small muted">2-minute video: cashiers, counter screen, first payment</span></span>
+        <span className="muted">›</span>
+      </a>
       {s?.provider === 'bachs' && (
         <PlanCard
           planUntil={s.plan_until ?? null}

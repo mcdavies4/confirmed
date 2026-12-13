@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import HowToVideo from '@/components/HowToVideo';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/supabase/server';
 import { pricingConfig } from '@/lib/pricing';
@@ -33,6 +34,12 @@ export default async function Home() {
         </div>
 
         <Link href="/login" className="btn">Get started — no setup fee</Link>
+
+        <section id="how-it-works" className="stack" style={{ marginTop: 36 }}>
+          <h2 style={{ margin: 0 }}>Watch how it works</h2>
+          <p className="muted" style={{ margin: 0 }}>Add a cashier, pair a counter screen and take a payment, in 2 minutes.</p>
+          <HowToVideo />
+        </section>
 
         <section id="pricing" className="stack" style={{ marginTop: 36 }}>
           <h2 style={{ margin: 0, fontSize: 28, letterSpacing: '-0.02em' }}>Simple, open pricing</h2>
