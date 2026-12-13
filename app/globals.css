@@ -235,3 +235,14 @@ input:focus, select:focus { border-color: var(--green); }
 .pair-code { margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }
 
 .ios-tips { margin-top: 26px; max-width: 460px; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; cursor: default; }
+
+/* ---- Instant tap feedback ---- */
+a, button, .btn, .tab, input[type="checkbox"], select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.btn, .tab, button { transition: transform .06s ease, opacity .06s ease, filter .06s ease; }
+.btn:active, button:active, .tab:active { transform: scale(.97); filter: brightness(.9); }
+
+/* Page loading: skeleton blocks + a moving bar at the top */
+.skel { border-radius: var(--radius); background: linear-gradient(90deg, var(--panel) 0%, var(--panel-2) 50%, var(--panel) 100%); background-size: 200% 100%; animation: skel 1.1s linear infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.top-progress { position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: var(--green); z-index: 50; animation: topbar 1s ease-in-out infinite; }
+@keyframes topbar { 0% { left: -40%; } 100% { left: 100%; } }

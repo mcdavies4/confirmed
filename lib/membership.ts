@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 import { createAdmin } from '@/lib/supabase/admin';
@@ -23,7 +24,7 @@ function bizName(s: StaffRow['sellers']) {
 }
 
 /** Owner if they created a business; cashier if an owner added their email. Claims invites on first sign-in. */
-export async function getMembership(user: User): Promise<Membership | null> {
+export const getMembership = cache(async (user: User): Promise<Membership | null> => {
   const admin = createAdmin();
 
   const { data: seller } = await admin.from('sellers').select('id, business_name').eq('id', user.id).maybeSingle();
@@ -56,7 +57,7 @@ export async function getMembership(user: User): Promise<Membership | null> {
   if (!staff) return null;
   const base = { sellerId: staff.seller_id, businessName: bizName(staff.sellers), displayName: staff.name };
   return staff.active ? { role: 'cashier', staffId: staff.id, ...base } : { role: 'disabled', ...base };
-}
+});
 
 /** For server pages: signed in + has a business (owner or active cashier). */
 export async function requireMember() {
