@@ -80,6 +80,18 @@ export default function Login() {
     <main className="wrap stack">
       <div className="brand"><span className="dot" /> Konfam</div>
 
+      {!sent && !usePassword && (
+        <div className="stack" style={{ gap: 10, padding: '8px 2px 4px' }}>
+          <h1 style={{ margin: 0, fontSize: 30, lineHeight: 1.1, letterSpacing: '-0.02em' }}>No more fake transfer alerts.</h1>
+          <p className="muted" style={{ margin: 0 }}>Know the money landed before goods leave the counter.</p>
+          <ul className="welcome-points">
+            <li><b>One-time account number</b> for every sale</li>
+            <li><b>Loud ka-ching</b> on your phone when money really lands</li>
+            <li><b>Paid to your own bank</b> every night</li>
+          </ul>
+        </div>
+      )}
+
       {usePassword ? (
         <form className="card stack" onSubmit={passwordSignIn}>
           <h2 style={{ margin: 0 }}>Sign in with a password</h2>
@@ -97,8 +109,10 @@ export default function Login() {
         </form>
       ) : !sent ? (
         <form className="card stack" onSubmit={send}>
-          <h2 style={{ margin: 0 }}>Sign in</h2>
-          <p className="small muted" style={{ margin: 0 }}>We&rsquo;ll email you a 6-digit code. No password needed.</p>
+          <h2 style={{ margin: 0 }}>Get started or sign in</h2>
+          <p className="small muted" style={{ margin: 0 }}>
+            Enter your email and we&rsquo;ll send a 6-digit code. New here? The same code sets up your shop in about 3 minutes.
+          </p>
           <div>
             <label htmlFor="email">Email</label>
             <input
@@ -113,7 +127,7 @@ export default function Login() {
           </div>
           {error && <div className="error">{error}</div>}
           <button className="btn" disabled={busy || cooldown > 0}>
-            {busy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s` : 'Email me a code'}
+            {busy ? 'Sending…' : cooldown > 0 ? `Wait ${cooldown}s` : 'Continue'}
           </button>
           <button type="button" className="btn ghost small" onClick={() => { setUsePassword(true); setError(''); }}>
             Sign in with a password
