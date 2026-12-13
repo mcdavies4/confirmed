@@ -48,6 +48,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <span>🪧 Print counter sign · shop code <b>{s?.shop_code}</b></span>
         <span className="muted">→</span>
       </a>
+      <p className="small muted center" style={{ marginTop: 18 }}>
+        <a href="/privacy">Privacy policy</a> · <a href="/delete-account">Delete my account</a>
+      </p>
     </main>
   );
 }
