@@ -43,7 +43,7 @@ export default function Privacy() {
       <h2>Who we share it with</h2>
       <p>Only the services we need to run Konfam:</p>
       <ul>
-        <li><b>Bachs</b> (and Paystack for older shops): licensed payment processors that collect payments, verify identity and pay out to your bank.</li>
+        <li><b>Bachs</b> (and Paystack for older shops): payment processors that collect payments, verify identity and pay out to your bank.</li>
         <li><b>Supabase</b>: our database and sign-in provider.</li>
         <li><b>Vercel</b>: hosts the website.</li>
         <li><b>Resend</b>: sends sign-in codes and summary emails.</li>

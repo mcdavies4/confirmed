@@ -84,7 +84,7 @@ export default function BachsOnboardingForm() {
         />
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Next, <b>Bachs</b>, our licensed payment partner, does a quick BVN and ID check (about 3 minutes). Then you&rsquo;re back here
+        Next, <b>Bachs</b>, our payment partner, does a quick BVN and ID check (about 3 minutes). Then you&rsquo;re back here
         ready to sell.
       </p>
       {error && <div className="error">{error}</div>}
