@@ -29,7 +29,10 @@ type BachsEvent = {
  */
 export async function POST(request: Request) {
   const raw = await request.text();
-  if (!validBachsSignature(raw, request.headers, env('BACHS_WEBHOOK_SECRET'))) {
+  // One endpoint for the platform account and one for connected accounts can have different secrets.
+  const secrets = [process.env.BACHS_WEBHOOK_SECRET, process.env.BACHS_CONNECT_WEBHOOK_SECRET].filter(Boolean) as string[];
+  if (!secrets.length) env('BACHS_WEBHOOK_SECRET'); // throws a clear "missing env" error
+  if (!secrets.some((s) => validBachsSignature(raw, request.headers, s.trim()))) {
     return NextResponse.json({ error: 'Bad signature' }, { status: 401 });
   }
 
