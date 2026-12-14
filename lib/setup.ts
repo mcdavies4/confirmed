@@ -1,0 +1,102 @@
+import { createAdmin } from '@/lib/supabase/admin';
+
+export type SetupStep = {
+  key: 'verify' | 'bank' | 'cashier' | 'counter' | 'test';
+  title: string;
+  hint: string;
+  done: boolean;
+  action: { label: string; href: string } | null;
+  clip: string | null; // /public clip shown by "Show me"
+  howto: string[]; // short written steps for the "Show me" sheet
+  skippable?: string; // label for "skip" (owner works alone, no spare phone)
+};
+
+/** Where the owner is in setting up the shop. Each step ticks itself from real data. */
+export async function getSetup(sellerId: string): Promise<SetupStep[]> {
+  const admin = createAdmin();
+  const [{ data: s }, staff, counters, paid] = await Promise.all([
+    admin.from('sellers').select('provider, bachs_ready, bachs_status, account_number').eq('id', sellerId).maybeSingle(),
+    admin.from('staff').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId),
+    admin.from('counters').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId).not('paired_at', 'is', null),
+    admin.from('sales').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId).eq('status', 'paid'),
+  ]);
+  const bachs = s?.provider === 'bachs';
+  const verified = !bachs || !!s?.bachs_ready;
+  const status = s?.bachs_status;
+
+  return [
+    {
+      key: 'verify',
+      title: 'Verify your business',
+      hint: verified
+        ? 'Bachs has switched on payments for your shop.'
+        : status === 'rejected'
+          ? 'Bachs could not verify this business. Tap Need help.'
+          : status === 'checking'
+            ? 'Bachs is checking your details. Usually a few minutes.'
+            : 'A quick BVN and ID check with Bachs, our payment partner. About 3 minutes.',
+      done: verified,
+      action: verified ? null : status === 'checking' ? { label: 'Check again', href: '/api/bachs/refresh' } : status === 'rejected' ? null : { label: 'Start', href: '/api/bachs/onboarding-link' },
+      clip: null,
+      howto: [
+        'Tap Start. Bachs opens on a secure page.',
+        'Enter your BVN, then take the selfie or ID check when asked.',
+        'When Bachs sends you back to Konfam, this step ticks once Bachs approves you (usually minutes).',
+      ],
+    },
+    {
+      key: 'bank',
+      title: 'Add your payout bank',
+      hint: s?.account_number ? `Money pays out to the account ending ${String(s.account_number).slice(-4)}.` : 'Where your money goes every night. OPay, Moniepoint or any bank.',
+      done: !!s?.account_number || !bachs,
+      action: { label: s?.account_number ? 'View' : 'Add bank', href: '/money' },
+      clip: null,
+      howto: [
+        'Open the Money tab.',
+        'Under Payout bank, search your bank and type your 10-digit account number.',
+        'Tap Save payout bank. The account name must match your business or BVN name.',
+      ],
+    },
+    {
+      key: 'cashier',
+      title: 'Add a cashier',
+      hint: 'So every sale shows who took it. Skip if you sell alone.',
+      done: (staff.count ?? 0) > 0,
+      action: { label: 'Add cashier', href: '/staff' },
+      clip: '/howto-cashier',
+      howto: [
+        "Open Staff. Type the cashier's name and email, then tap Add cashier.",
+        'Tap Send invite and share the message with them.',
+        'On their phone they open konfam.xyz, enter that email and the 6-digit code.',
+      ],
+      skippable: 'I sell alone',
+    },
+    {
+      key: 'counter',
+      title: 'Pair a counter screen',
+      hint: 'A spare phone facing the customer. Optional but stops "show me the number" wahala.',
+      done: (counters.count ?? 0) > 0,
+      action: { label: 'Add screen', href: '/settings' },
+      clip: '/howto-counter',
+      howto: [
+        'Open ⚙︎ Settings → Counter screens. Name it (e.g. Front till) and tap Add counter screen.',
+        'On the spare phone, open konfam.xyz/counter and type the code.',
+        'Tap "Tap to start" so it can make sound and stay awake.',
+      ],
+      skippable: 'No spare phone',
+    },
+    {
+      key: 'test',
+      title: 'Make a ₦100 test sale',
+      hint: 'Pay it from your own phone and hear the ka-ching. Then you know it works.',
+      done: (paid.count ?? 0) > 0,
+      action: verified ? { label: 'Make test sale', href: '#new-sale' } : null,
+      clip: '/howto-sale',
+      howto: [
+        'Below, type 100 under New sale and tap Create sale.',
+        'Transfer ₦100 from your own bank app to the account number shown.',
+        'Wait for the green screen and the ka-ching. Only release goods after that.',
+      ],
+    },
+  ];
+}

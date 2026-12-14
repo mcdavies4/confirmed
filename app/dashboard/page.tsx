@@ -11,6 +11,8 @@ import OwnerTabs from '@/components/OwnerTabs';
 import { activeItems } from '@/lib/items';
 import { asVoice } from '@/lib/voice';
 import TillEntries from '@/components/TillEntries';
+import SetupChecklist from '@/components/SetupChecklist';
+import { getSetup } from '@/lib/setup';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,7 +111,9 @@ export default async function Dashboard() {
 
       {isOwner && <OwnerTabs active="/dashboard" />}
 
-      {shopRow?.provider === 'bachs' && !shopRow.bachs_ready && (
+      {isOwner && <SetupChecklist steps={await getSetup(m.sellerId)} />}
+
+      {!isOwner && shopRow?.provider === 'bachs' && !shopRow.bachs_ready && (
         <div className="card stack" style={{ borderColor: 'var(--amber)' }}>
           <b>
             {shopRow.bachs_status === 'rejected'
@@ -143,6 +147,7 @@ export default async function Dashboard() {
       {isOwner && <EnableNotifications />}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
 
+      <div id="new-sale" />
       <NewSaleForm
         cfg={shopRow?.plan_until && Date.parse(shopRow.plan_until) > Date.now() ? { ...pricingConfig(shopRow?.provider), platformPercent: 0 } : pricingConfig(shopRow?.provider)}
         showFees={isOwner}
