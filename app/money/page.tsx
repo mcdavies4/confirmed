@@ -138,9 +138,28 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
   }
   const { data: seller } = await createAdmin()
     .from('sellers')
-    .select('bank_name, account_number, account_name, bachs_ready')
+    .select('bank_name, account_number, account_name, bachs_ready, payout_mode')
     .eq('id', sellerId)
     .maybeSingle();
+
+  // One plain sentence: why Withdraw is off, or when the money will arrive.
+  const nightly = (seller?.payout_mode ?? 'nightly') !== 'manual';
+  const available = bal?.availableKobo ?? 0;
+  const pending = bal?.pendingKobo ?? 0;
+  let payoutNote: { tone: 'wait' | 'ok'; text: string };
+  if (!seller?.bachs_ready) {
+    payoutNote = { tone: 'wait', text: 'Finish verifying your business first (Dashboard › setup checklist). Then you can withdraw here.' };
+  } else if (!dest) {
+    payoutNote = { tone: 'wait', text: 'Add your payout bank above so we know where to send your money.' };
+  } else if (!dest.usable) {
+    payoutNote = { tone: 'wait', text: `Bachs is checking your ${dest.bank_name ?? 'bank'} account. This happens once for a new bank. Your sales keep working, and the money waits safely until it's approved.` };
+  } else if (available <= 0 && pending > 0) {
+    payoutNote = { tone: 'wait', text: `${naira(pending)} is still settling. It moves to "Ready to send" once Bachs clears it${nightly ? ', then goes to your bank in the nightly payout' : ''}.` };
+  } else if (available <= 0) {
+    payoutNote = { tone: 'ok', text: nightly ? 'Nothing to send yet. Money from new sales goes to your bank every night at 10pm.' : 'Nothing to send yet.' };
+  } else {
+    payoutNote = { tone: 'ok', text: nightly ? 'Tap Withdraw to get it now, or leave it — we send it to your bank tonight at 10pm.' : 'Auto payout is off. Tap Withdraw when you want it (turn nightly payouts on in Settings).' };
+  }
 
   return (
     <main className="wrap stack">
@@ -164,6 +183,9 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
           {seller?.account_name ? <> Pays into {seller.account_name} · {seller.bank_name ?? 'Bank'} ••{String(seller.account_number ?? '').slice(-4)}</> : null}
         </div>
         <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo || !dest?.usable} />
+        <p className="small" style={{ margin: 0, color: payoutNote.tone === 'wait' ? '#fbbf24' : 'var(--muted)' }}>
+          {payoutNote.text}
+        </p>
         <p className="small muted" style={{ margin: 0 }}>
           Your money sits in your own Bachs account, not with Konfam. A small Bachs payout fee applies to each payout.
         </p>

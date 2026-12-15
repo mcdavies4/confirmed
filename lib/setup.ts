@@ -55,6 +55,7 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
         'Open the Money tab.',
         'Under Payout bank, search your bank and type your 10-digit account number.',
         'Tap Save payout bank. The account name must match your business or BVN name.',
+        'Bachs checks a new bank once before the first payout. Your sales still work while it checks.',
       ],
     },
     {
