@@ -152,7 +152,7 @@ export default async function Dashboard() {
           <span className="muted">→</span>
         </Link>
       )}
-      {isOwner && <EnableNotifications />}
+      {isOwner && <div id="alerts" style={{ scrollMarginTop: 16 }}><EnableNotifications /></div>}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
 
       {openBills.length > 0 && (

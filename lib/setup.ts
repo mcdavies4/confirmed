@@ -1,7 +1,7 @@
 import { createAdmin } from '@/lib/supabase/admin';
 
 export type SetupStep = {
-  key: 'verify' | 'bank' | 'cashier' | 'counter' | 'test';
+  key: 'verify' | 'bank' | 'alerts' | 'cashier' | 'counter' | 'test';
   title: string;
   hint: string;
   done: boolean;
@@ -14,12 +14,15 @@ export type SetupStep = {
 /** Where the owner is in setting up the shop. Each step ticks itself from real data. */
 export async function getSetup(sellerId: string): Promise<SetupStep[]> {
   const admin = createAdmin();
-  const [{ data: s }, staff, counters, paid] = await Promise.all([
+  const [{ data: s }, staff, counters, paid, fcm, web] = await Promise.all([
     admin.from('sellers').select('provider, bachs_ready, bachs_status, account_number').eq('id', sellerId).maybeSingle(),
     admin.from('staff').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId),
     admin.from('counters').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId).not('paired_at', 'is', null),
     admin.from('sales').select('id', { count: 'exact', head: true }).eq('seller_id', sellerId).eq('status', 'paid'),
+    admin.from('fcm_tokens').select('id', { count: 'exact', head: true }).eq('user_id', sellerId),
+    admin.from('push_subscriptions').select('id', { count: 'exact', head: true }).eq('user_id', sellerId),
   ]);
+  const alertsOn = (fcm.count ?? 0) + (web.count ?? 0) > 0;
   const bachs = s?.provider === 'bachs';
   const verified = !bachs || !!s?.bachs_ready;
   const status = s?.bachs_status;
@@ -59,6 +62,19 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
       ],
     },
     {
+      key: 'alerts',
+      title: 'Turn on payment alerts',
+      hint: 'So your phone rings for every payment, even when Konfam is closed. Plays a test sound.',
+      done: alertsOn,
+      action: { label: 'Turn on alerts', href: '#alerts' },
+      clip: null,
+      howto: [
+        'Tap Turn on alerts, then tap Allow when your phone asks.',
+        'You hear the ka-ching test sound. Turn your phone volume up if it was quiet.',
+        'Keep Konfam allowed to send notifications in your phone settings.',
+      ],
+    },
+    {
       key: 'cashier',
       title: 'Add a cashier',
       hint: 'So every sale shows who took it. Skip if you sell alone.',
@@ -67,8 +83,8 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
       clip: '/howto-cashier',
       howto: [
         "Open Staff. Type the cashier's name and email, then tap Add cashier.",
-        'Tap Send invite and share the message with them.',
-        'On their phone they open konfam.xyz, enter that email and the 6-digit code.',
+        'Show them the QR (or tap Send invite) — it opens Konfam with their email filled in.',
+        'On their phone they tap Continue and type the 6-digit code from their email.',
       ],
       skippable: 'I sell alone',
     },
@@ -81,7 +97,7 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
       clip: '/howto-counter',
       howto: [
         'Open ⚙︎ Settings → Counter screens. Name it (e.g. Front till) and tap Add counter screen.',
-        'On the spare phone, open konfam.xyz/counter and type the code.',
+        'On the spare phone, open the camera and scan the QR (or open konfam.xyz/counter and type the code).',
         'Tap "Tap to start" so it can make sound and stay awake.',
       ],
       skippable: 'No spare phone',

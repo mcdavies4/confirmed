@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import QR from '@/components/QR';
 
 export type StaffMember = {
   id: string;
@@ -11,13 +12,15 @@ export type StaffMember = {
   joined_at: string | null;
 };
 
-export default function StaffManager({ initial }: { initial: StaffMember[] }) {
+export default function StaffManager({ initial, shopName = '' }: { initial: StaffMember[]; shopName?: string }) {
   const [staff, setStaff] = useState(initial);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [shared, setShared] = useState<string | null>(null);
+  const [qrFor, setQrFor] = useState<StaffMember | null>(null);
+  const joinPath = (m: StaffMember) => `/login?email=${encodeURIComponent(m.email)}${shopName ? `&shop=${encodeURIComponent(shopName)}` : ''}`;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -32,6 +35,7 @@ export default function StaffManager({ initial }: { initial: StaffMember[] }) {
     setBusy(false);
     if (!res.ok) return setError(j.error || 'Could not add');
     setStaff((s) => [...s, j.staff]);
+    setQrFor(j.staff);
     setName('');
     setEmail('');
   }
@@ -48,7 +52,7 @@ export default function StaffManager({ initial }: { initial: StaffMember[] }) {
   }
 
   async function invite(member: StaffMember) {
-    const url = `${window.location.origin}/login`;
+    const url = `${window.location.origin}${joinPath(member)}`;
     const text = `Hi ${member.name}, you've been added as a cashier on Konfam. Open ${url} on your phone and sign in with ${member.email}.`;
     if (navigator.share) await navigator.share({ title: 'Konfam', text }).catch(() => {});
     else await navigator.clipboard?.writeText(text).catch(() => {});
@@ -76,6 +80,15 @@ export default function StaffManager({ initial }: { initial: StaffMember[] }) {
         </p>
       </form>
 
+      {qrFor && (
+        <div className="card stack" style={{ alignItems: 'center', textAlign: 'center' }}>
+          <b>{qrFor.name}: scan this with your phone camera</b>
+          <QR path={joinPath(qrFor)} size={200} />
+          <span className="small muted">It opens Konfam with {qrFor.email} filled in. They tap Continue and type the code from their email.</span>
+          <button className="btn ghost small" onClick={() => setQrFor(null)}>Done</button>
+        </div>
+      )}
+
       <div className="card">
         <div className="small muted" style={{ marginBottom: 4 }}>Your staff</div>
         {staff.length === 0 ? (
@@ -91,6 +104,9 @@ export default function StaffManager({ initial }: { initial: StaffMember[] }) {
                   </div>
                 </div>
                 <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+                  {!s.user_id && s.active && (
+                    <button className="btn ghost small" onClick={() => setQrFor(s)}>QR</button>
+                  )}
                   {!s.user_id && s.active && (
                     <button className="btn ghost small" onClick={() => invite(s)}>
                       {shared === s.id ? 'Copied ✓' : 'Send invite'}

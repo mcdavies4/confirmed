@@ -294,3 +294,8 @@ a, button, .btn, .tab, input[type="checkbox"], select { touch-action: manipulati
 .seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
 .seg button.on { background: var(--green); color: var(--green-ink, #052e16); }
 .linkish { background: none; border: 0; padding: 0; color: var(--green); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ---------- POS keypad (Just my phone) ---------- */
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.keypad button { min-height: 60px; font-size: 26px; font-weight: 800; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-family: inherit; cursor: pointer; }
+.amount-input.keypad-display { caret-color: transparent; font-size: 44px; }

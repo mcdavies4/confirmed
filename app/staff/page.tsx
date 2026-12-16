@@ -30,7 +30,7 @@ export default async function StaffPage() {
       </div>
       <OwnerTabs active="/staff" />
       <SecurityAlerts initial={(alerts ?? []) as DeviceAlert[]} />
-      <StaffManager initial={(data ?? []) as StaffMember[]} />
+      <StaffManager initial={(data ?? []) as StaffMember[]} shopName={m.businessName} />
       <div className="card small muted stack" style={{ gap: 6 }}>
         <b style={{ color: 'var(--text)' }}>What cashiers can and can&rsquo;t do</b>
         <span>✓ Create sales and see the green confirmation + voice alert</span>

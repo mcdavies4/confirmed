@@ -13,6 +13,7 @@ export default function Login() {
   const [cooldown, setCooldown] = useState(0);
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
+  const [joining, setJoining] = useState('');
 
   useEffect(() => {
     if (!cooldown) return;
@@ -21,7 +22,14 @@ export default function Login() {
   }, [cooldown]);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('error') === 'link') {
+    const qs = new URLSearchParams(window.location.search);
+    // Scanned the owner's cashier QR: email filled in, one tap to get the code.
+    const invited = qs.get('email');
+    if (invited && /^\S+@\S+\.\S+$/.test(invited)) {
+      setEmail(invited.toLowerCase());
+      setJoining(qs.get('shop') ?? 'your shop');
+    }
+    if (qs.get('error') === 'link') {
       setError('That sign-in link didn’t work on this browser. Enter your email and use the 6-digit code instead.');
     }
   }, []);
@@ -109,9 +117,11 @@ export default function Login() {
         </form>
       ) : !sent ? (
         <form className="card stack" onSubmit={send}>
-          <h2 style={{ margin: 0 }}>Get started or sign in</h2>
+          <h2 style={{ margin: 0 }}>{joining ? `Join ${joining} as cashier` : 'Get started or sign in'}</h2>
           <p className="small muted" style={{ margin: 0 }}>
-            Enter your email and we&rsquo;ll send a 6-digit code. New here? The same code sets up your shop in about 3 minutes.
+            {joining
+              ? 'Your email is filled in. Tap Continue, then type the 6-digit code we email you.'
+              : <>Enter your email and we&rsquo;ll send a 6-digit code. New here? The same code sets up your shop in about 3 minutes.</>}
           </p>
           <div>
             <label htmlFor="email">Email</label>

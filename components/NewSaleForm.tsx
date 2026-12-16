@@ -27,6 +27,27 @@ export default function NewSaleForm({
   const [error, setError] = useState('');
   const [flash, setFlash] = useState('');
   const [counterId, setCounterId] = useState('');
+  const [keypad, setKeypad] = useState(false);
+  const [more, setMore] = useState(false);
+
+  // "Just my phone" shops get a POS-style keypad instead of the phone keyboard.
+  useEffect(() => {
+    const read = () => {
+      try { setKeypad(localStorage.getItem('konfam.sellmode') === 'phone'); } catch {}
+    };
+    read();
+    window.addEventListener('konfam-mode', read);
+    return () => window.removeEventListener('konfam-mode', read);
+  }, []);
+
+  function press(k: string) {
+    setAmount((a) => {
+      if (k === 'del') return a.slice(0, -1);
+      if (k === 'clear') return '';
+      const next = (a + k).replace(/^0+/, '');
+      return next.length > 7 ? a : next;
+    });
+  }
 
   useEffect(() => {
     let saved = '';
@@ -166,21 +187,30 @@ export default function NewSaleForm({
 
       <input
         id="amt"
-        className="amount-input"
-        inputMode="numeric"
+        className={`amount-input${keypad && !usingCart ? ' keypad-display' : ''}`}
+        inputMode={keypad ? 'none' : 'numeric'}
         placeholder="₦0"
-        readOnly={usingCart}
+        readOnly={usingCart || keypad}
         value={display ? `₦${display}` : ''}
         onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, '').slice(0, 7))}
       />
-      {!usingCart && (
-        <div className="quick">
-          {QUICK.map((q) => (
-            <button type="button" key={q} onClick={() => setAmount(String(value + q))}>
-              +{q >= 1000 ? `${q / 1000}k` : q}
-            </button>
+      {keypad && !usingCart ? (
+        <div className="keypad" role="group" aria-label="Amount keypad">
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((k) => (
+            <button type="button" key={k} onClick={() => press(k)}>{k}</button>
           ))}
+          <button type="button" onClick={() => press('del')} onContextMenu={(e) => { e.preventDefault(); press('clear'); }} aria-label="Delete last digit">⌫</button>
         </div>
+      ) : (
+        !usingCart && (
+          <div className="quick">
+            {QUICK.map((q) => (
+              <button type="button" key={q} onClick={() => setAmount(String(value + q))}>
+                +{q >= 1000 ? `${q / 1000}k` : q}
+              </button>
+            ))}
+          </div>
+        )
       )}
 
       {showFees && value >= 100 && (() => {
@@ -193,12 +223,12 @@ export default function NewSaleForm({
         );
       })()}
 
-      <input
+      {(!keypad || more) && <input
         placeholder={usingCart ? 'Note (optional) — e.g. Table 4' : 'Note (optional) — e.g. 2 crates Coke'}
         maxLength={80}
         value={note}
         onChange={(e) => setNote(e.target.value)}
-      />
+      />}
       {error && <div className="error">{error}</div>}
 
       <div className="row" style={{ gap: 8 }}>
@@ -206,9 +236,15 @@ export default function NewSaleForm({
           <button type="button" className="btn ghost" style={{ width: 'auto' }} onClick={clear}>Clear</button>
         )}
         <button className="btn" disabled={!!busy || value < 100}>
-          {busy === 'sale' ? 'Creating…' : value ? `Create sale · ₦${display}` : 'Create sale'}
+          {busy === 'sale' ? 'Creating…' : keypad ? (value ? `Charge ₦${display}` : 'Charge') : value ? `Create sale · ₦${display}` : 'Create sale'}
         </button>
       </div>
+      {keypad && !more && (
+        <button type="button" className="linkish small" style={{ alignSelf: 'center' }} onClick={() => setMore(true)}>
+          Note, split bill, cash or POS
+        </button>
+      )}
+      {(!keypad || more) && <>
       <button
         type="button"
         className="btn ghost"
@@ -225,6 +261,7 @@ export default function NewSaleForm({
           💳 Paid by POS
         </button>
       </div>
+      </>}
       {flash && <div className="ok center">{flash}</div>}
     </form>
   );

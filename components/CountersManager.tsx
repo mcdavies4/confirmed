@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { timeLagos } from '@/lib/format';
+import QR from '@/components/QR';
 
 export type CounterItem = {
   id: string;
@@ -73,7 +74,9 @@ export default function CountersManager({ initial }: { initial: CounterItem[] })
                   <div className="small muted">{status(c)}</div>
                   {codeLive && (
                     <div className="pair-code">
-                      <span className="small muted">On the counter device open <b>/counter</b> and enter</span>
+                      <span className="small muted">On the counter phone, open the camera and scan:</span>
+                      <QR path={`/counter?code=${encodeURIComponent(c.pair_code!)}`} size={170} />
+                      <span className="small muted">Camera won&rsquo;t scan? Open <b>konfam.xyz/counter</b> and type</span>
                       <div className="shop-code" style={{ fontSize: 34 }}>{c.pair_code}</div>
                       <span className="small muted">Expires {timeLagos(c.pair_expires_at!)}</span>
                     </div>

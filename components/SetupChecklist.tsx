@@ -38,6 +38,7 @@ export default function SetupChecklist({ steps }: { steps: SetupStep[] }) {
     try {
       localStorage.setItem(MODE_KEY, m);
     } catch {}
+    window.dispatchEvent(new Event('konfam-mode'));
   };
 
   const skip = (k: string) => {

@@ -37,21 +37,36 @@ function Pairing({ onPaired }: { onPaired: (token: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function pair(e: React.FormEvent) {
-    e.preventDefault();
+  async function pairWith(c: string) {
     setBusy(true);
     setError('');
     const res = await fetch('/api/counter/pair', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ code: c }),
     });
-    const j = await res.json();
+    const j = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(j.error || 'Could not pair');
     try { localStorage.setItem(TOKEN_KEY, j.token); } catch {}
+    try { window.history.replaceState(null, '', '/counter'); } catch {}
     onPaired(j.token);
   }
+
+  async function pair(e: React.FormEvent) {
+    e.preventDefault();
+    await pairWith(code);
+  }
+
+  // Scanned the owner's QR: /counter?code=ABC-123 pairs straight away.
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('code');
+    if (c && c.replace(/[^A-Z0-9]/gi, '').length >= 6) {
+      setCode(c.toUpperCase());
+      pairWith(c.toUpperCase());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <main className="wrap stack" style={{ paddingTop: 40 }}>
@@ -59,7 +74,7 @@ function Pairing({ onPaired }: { onPaired: (token: string) => void }) {
       <form className="card stack" onSubmit={pair}>
         <h2 style={{ margin: 0 }}>Pair this screen</h2>
         <p className="muted small" style={{ margin: 0 }}>
-          On the owner&rsquo;s phone: ⚙︎ Settings → <b>Add counter screen</b>. Type the code shown there.
+          On the owner&rsquo;s phone: ⚙︎ Settings → <b>Add counter screen</b>. Scan the QR shown there with this phone&rsquo;s camera, or type the code.
         </p>
         <input
           className="amount-input"

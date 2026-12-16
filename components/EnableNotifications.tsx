@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { isNativeApp, registerNativePush } from '@/lib/native';
+import { announcePayment } from '@/lib/sound';
 
 type State = 'loading' | 'unsupported' | 'ios-install' | 'off' | 'denied' | 'on';
 
@@ -16,6 +18,13 @@ export default function EnableNotifications() {
   const [state, setState] = useState<State>('loading');
   const [msg, setMsg] = useState('');
   const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const router = useRouter();
+  const testSound = () => announcePayment('Konfam alerts are on. This is how a payment sounds.');
+  const turnedOn = () => {
+    setState('on');
+    testSound();
+    router.refresh(); // ticks the setup checklist
+  };
 
   useEffect(() => {
     (async () => {
@@ -40,7 +49,7 @@ export default function EnableNotifications() {
     setMsg('');
     if (isNativeApp()) {
       const r = await registerNativePush(true);
-      return setState(r === 'on' ? 'on' : r === 'denied' ? 'denied' : 'off');
+      return r === 'on' ? turnedOn() : setState(r === 'denied' ? 'denied' : 'off');
     }
     try {
       const reg = await navigator.serviceWorker.register('/sw.js');
@@ -59,7 +68,7 @@ export default function EnableNotifications() {
         body: JSON.stringify(sub.toJSON()),
       });
       if (!res.ok) throw new Error((await res.json()).error);
-      setState('on');
+      turnedOn();
     } catch (e) {
       setMsg((e as Error).message || 'Could not turn on alerts');
     }
@@ -78,7 +87,10 @@ export default function EnableNotifications() {
     return (
       <div className="card row small">
         <span>🔔 Payment alerts are on for this phone</span>
-        <button className="btn ghost small" onClick={test}>Test</button>
+        <span className="row" style={{ gap: 6 }}>
+          <button className="btn ghost small" onClick={testSound}>Play sound</button>
+          <button className="btn ghost small" onClick={test}>Test alert</button>
+        </span>
         {msg && <span className="muted" style={{ flexBasis: '100%' }}>{msg}</span>}
       </div>
     );
@@ -98,7 +110,7 @@ export default function EnableNotifications() {
       ) : (
         <>
           <p className="small muted" style={{ margin: 0 }}>
-            See each payment your cashiers take, even when you&rsquo;re not in the shop.
+            Your phone rings for every payment, even when Konfam is closed. We&rsquo;ll play a test sound.
           </p>
           <button className="btn" onClick={enable}>Turn on payment alerts</button>
         </>
