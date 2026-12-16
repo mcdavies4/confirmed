@@ -1,4 +1,4 @@
-/** The 2-minute narrated setup video (served from /public). */
+/** The narrated setup video (served from /public). */
 export default function HowToVideo() {
   return (
     <video

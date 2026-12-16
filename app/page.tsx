@@ -37,7 +37,7 @@ export default async function Home() {
 
         <section id="how-it-works" className="stack" style={{ marginTop: 36 }}>
           <h2 style={{ margin: 0 }}>Watch how it works</h2>
-          <p className="muted" style={{ margin: 0 }}>Add a cashier, pair a counter screen and take a payment, in 2 minutes.</p>
+          <p className="muted" style={{ margin: 0 }}>Choose how you sell, add a cashier, pair a counter screen and take a payment, in under 3 minutes.</p>
           <HowToVideo />
         </section>
 

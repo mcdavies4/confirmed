@@ -4,7 +4,7 @@ import HowToVideo from '@/components/HowToVideo';
 
 export const metadata: Metadata = {
   title: 'How to set up Konfam',
-  description: 'Add a cashier, pair a counter screen and take your first payment, in 2 minutes.',
+  description: 'Choose how you sell, add a cashier, pair a counter screen and take your first payment, in under 3 minutes.',
   openGraph: { images: ['/konfam-how-to-poster.jpg'] },
 };
 
