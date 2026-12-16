@@ -133,7 +133,7 @@ export default async function Dashboard() {
             {shopRow.bachs_status === 'rejected'
               ? 'Contact support@bachs.io, or reply to your Konfam welcome email.'
               : shopRow.bachs_status === 'checking'
-                ? 'Usually a few minutes. This page updates once Bachs switches on transfers for your shop.'
+                ? 'A person at Bachs reviews every new business, so there’s no fixed time. The owner gets an email the moment it’s approved.'
                 : 'Bachs, our payment partner, needs your BVN, a quick ID check and the bank account your money is paid into.'}
           </span>
           {isOwner && shopRow.bachs_status !== 'rejected' && (

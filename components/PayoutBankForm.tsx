@@ -43,7 +43,7 @@ export default function PayoutBankForm({ current }: { current: { bank: string | 
     setBusy(false);
     if (!res.ok) return setErr(j.error || 'Could not save');
     const d = j.destination ?? {};
-    setOk(`Saved: ${d.account_name ?? ''} · ${d.bank_name ?? ''}${d.usable ? '' : ' — Bachs is checking it, usually a few minutes.'}`);
+    setOk(`Saved: ${d.account_name ?? ''} · ${d.bank_name ?? ''}${d.usable ? '' : ' — Bachs is checking it. We’ll let you know when it’s approved.'}`);
     setOpen(false);
     router.refresh();
   }

@@ -84,8 +84,9 @@ export default function BachsOnboardingForm() {
         />
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Next, <b>Bachs</b>, our payment partner, does a quick BVN and ID check (about 3 minutes). Then you&rsquo;re back here
-        ready to sell.
+        Next, <b>Bachs</b>, our licensed payment partner, asks for your BVN and a quick ID check (about 3 minutes to fill in).
+        Then a person at Bachs reviews your business. There&rsquo;s no fixed time, so <b>we&rsquo;ll email you the moment you&rsquo;re
+        approved</b>. You can set up your bank, cashiers and counter while you wait.
       </p>
       {error && <div className="error">{error}</div>}
       <button className="btn" disabled={busy || !businessName.trim() || !bankCode || accountNumber.length !== 10}>

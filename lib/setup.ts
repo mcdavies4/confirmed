@@ -36,15 +36,16 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
         : status === 'rejected'
           ? 'Bachs could not verify this business. Tap Need help.'
           : status === 'checking'
-            ? 'Bachs is checking your details. Usually a few minutes.'
-            : 'A quick BVN and ID check with Bachs, our payment partner. About 3 minutes.',
+            ? 'Your details are in. A person at Bachs checks every new business, so it can take a while. We’ll email you the moment you’re approved. Set up the steps below meanwhile.'
+              : 'A BVN and ID check with Bachs, our payment partner. About 3 minutes to fill in, then Bachs reviews it. We’ll email you when you’re approved.',
       done: verified,
       action: verified ? null : status === 'checking' ? { label: 'Check again', href: '/api/bachs/refresh' } : status === 'rejected' ? null : { label: 'Start', href: '/api/bachs/onboarding-link' },
       clip: null,
       howto: [
         'Tap Start. Bachs opens on a secure page.',
         'Enter your BVN, then take the selfie or ID check when asked.',
-        'When Bachs sends you back to Konfam, this step ticks once Bachs approves you (usually minutes).',
+        'When Bachs sends you back to Konfam, a person at Bachs reviews your business. There’s no fixed time.',
+        'We email you the moment you’re approved, and this step ticks itself. You can add your bank, cashier and counter while you wait.',
       ],
     },
     {
