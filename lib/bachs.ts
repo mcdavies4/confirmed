@@ -324,7 +324,7 @@ export async function listPayouts(accountId: string): Promise<Payout[]> {
 
 /** Pays the shop's whole available NGN balance to its default bank account, leaving room for the payout fee. */
 export async function payoutAvailable(accountId: string, reference: string) {
-  const fee = Math.round(Number(process.env.BACHS_PAYOUT_FEE_NAIRA ?? '100') * 100);
+  const fee = Math.round(Number(process.env.BACHS_PAYOUT_FEE_NAIRA ?? '50') * 100);
   const min = Math.round(Number(process.env.BACHS_PAYOUT_MIN_NAIRA ?? '1000') * 100);
   const { availableKobo } = await balance(accountId);
   const amount = availableKobo - fee;
