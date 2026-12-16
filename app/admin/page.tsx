@@ -5,19 +5,14 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { naira } from '@/lib/format';
 import { pricingConfig, platformFee } from '@/lib/pricing';
 import { planActive } from '@/lib/plan';
+import { isAdmin } from '@/lib/admin';
+import AdminTransfer from '@/components/AdminTransfer';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Konfam admin', robots: { index: false } };
 
 const DAY = 86_400_000;
 
-function isAdmin(email?: string | null) {
-  const list = (process.env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return !!email && list.includes(email.toLowerCase());
-}
 
 function ago(iso?: string | null) {
   if (!iso) return 'never';
@@ -62,7 +57,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const since30 = new Date(Date.now() - 30 * DAY).toISOString();
 
   const [sellersR, salesR, paidAllR, staffR, countersR, plansR, usersR] = await Promise.all([
-    db.from('sellers').select('id, business_name, created_at, provider, bachs_ready, bachs_status, bank_name, account_number, plan_until, payout_mode'),
+    db.from('sellers').select('id, business_name, created_at, provider, bachs_account_id, bachs_ready, bachs_status, bank_name, account_number, plan_until, payout_mode'),
     db.from('sales').select('id, seller_id, amount_kobo, paid_amount_kobo, status, created_at, paid_at, created_by_name').gte('created_at', since30).order('created_at', { ascending: false }).limit(20000),
     db.from('sales').select('seller_id, amount_kobo, paid_amount_kobo, paid_at').eq('status', 'paid').limit(100000),
     db.from('staff').select('seller_id, active, joined_at'),
@@ -282,6 +277,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {sales30.length === 0 && <p className="small muted">No sales in the last 30 days.</p>}
         </div>
       </section>
+
+      <AdminTransfer
+        shops={sellers.filter((s) => s.bachs_account_id).map((s) => ({ id: s.id, name: s.business_name, account: s.bachs_account_id as string }))}
+      />
 
       <p className="small muted">Fees are estimated from Konfam&rsquo;s current pricing ({cfg.platformPercent}%, max {naira(cfg.platformCapKobo)}, free under {naira(cfg.freeUnderKobo)}); shops on the plan are left out. Bachs shows the exact figures.</p>
     </main>
