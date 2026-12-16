@@ -14,6 +14,8 @@ const isPaid = (p: Payout) => p.status === 'completed' || p.status === 'paid';
 
 /** Live from Bachs: each shop's balance, payout bank and latest payouts. Streams in after the rest of /admin. */
 export default async function AdminPayouts({ shops }: { shops: Shop[] }) {
+  // Smallest balance that can be paid out: Konfam's minimum plus the ₦50 Bachs fee.
+  const minKobo = Math.round((Number(process.env.BACHS_PAYOUT_MIN_NAIRA ?? '1000') + Number(process.env.BACHS_PAYOUT_FEE_NAIRA ?? '50')) * 100);
   const rows = await Promise.all(
     shops.slice(0, 60).map(async (s) => {
       const [bal, pays, dests] = await Promise.all([
@@ -69,7 +71,7 @@ export default async function AdminPayouts({ shops }: { shops: Shop[] }) {
             <div className="stack" style={{ gap: 4, textAlign: 'right', flexShrink: 0, alignItems: 'flex-end' }}>
               <div style={{ fontWeight: 800 }}>{bal ? naira(bal.availableKobo) : '—'}</div>
               <div className="small muted">{bal?.pendingKobo ? `${naira(bal.pendingKobo)} settling` : 'available'}</div>
-              {(bal?.availableKobo ?? 0) >= 105_000 && dest?.usable && <RetryPayoutButton sellerId={s.id} name={s.name} />}
+              {(bal?.availableKobo ?? 0) >= minKobo && dest?.usable && <RetryPayoutButton sellerId={s.id} name={s.name} />}
             </div>
           </div>
         ))}

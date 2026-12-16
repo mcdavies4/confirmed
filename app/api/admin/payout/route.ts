@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!s?.bachs_account_id) return NextResponse.json({ error: 'That shop has no Bachs account.' }, { status: 400 });
   try {
     const r = await payoutAvailable(s.bachs_account_id, `KADM-${Date.now().toString(36).toUpperCase()}`);
-    if (r.skipped) return NextResponse.json({ error: 'Nothing to pay out yet (needs at least ₦1,000 after the ₦50 fee).' }, { status: 400 });
+    if (r.skipped) return NextResponse.json({ error: `Nothing to pay out yet (needs at least ₦${Number(process.env.BACHS_PAYOUT_MIN_NAIRA ?? '1000').toLocaleString('en-NG')} after the ₦50 fee).` }, { status: 400 });
     console.info('[admin payout]', user.email, s.bachs_account_id, r.amountKobo, r.id);
     return NextResponse.json({ ok: true, amountKobo: r.amountKobo, status: r.status });
   } catch (e) {
