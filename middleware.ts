@@ -32,6 +32,8 @@ export async function middleware(request: NextRequest) {
   if (!user && PROTECTED.some((p) => path.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
+    url.search = '';
+    if (path !== '/dashboard') url.searchParams.set('next', path); // come back here after sign-in
     out = NextResponse.redirect(url);
   }
 

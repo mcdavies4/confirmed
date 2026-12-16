@@ -13,6 +13,7 @@ import { asVoice } from '@/lib/voice';
 import TillEntries from '@/components/TillEntries';
 import SetupChecklist from '@/components/SetupChecklist';
 import { getSetup } from '@/lib/setup';
+import { isAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -110,6 +111,12 @@ export default async function Dashboard() {
       </div>
 
       {isOwner && <OwnerTabs active="/dashboard" />}
+      {isAdmin(user.email) && (
+        <Link href="/admin" className="card row small" style={{ textDecoration: 'none', borderColor: 'var(--green)' }}>
+          <span><b>Konfam admin</b> · all shops, sales and money</span>
+          <span className="muted">→</span>
+        </Link>
+      )}
 
       {isOwner && <SetupChecklist steps={await getSetup(m.sellerId)} />}
 

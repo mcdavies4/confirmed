@@ -14,6 +14,11 @@ export default function Login() {
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState('');
   const [joining, setJoining] = useState('');
+  // Where to go after sign-in: only a path on this site, never another site.
+  const nextPath = () => {
+    const n = new URLSearchParams(window.location.search).get('next') ?? '';
+    return /^\/(?!\/)[\w\-/]*$/.test(n) ? n : '/dashboard';
+  };
 
   useEffect(() => {
     if (!cooldown) return;
@@ -65,7 +70,7 @@ export default function Login() {
     const { error } = await createClient().auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
     setBusy(false);
     if (error) return setError('Wrong email or password.');
-    router.replace('/dashboard');
+    router.replace(nextPath());
     router.refresh();
   }
 
@@ -80,7 +85,7 @@ export default function Login() {
     });
     setBusy(false);
     if (error) return setError('That code is wrong or has expired. Check the latest email or send a new code.');
-    router.replace('/dashboard');
+    router.replace(nextPath());
     router.refresh();
   }
 

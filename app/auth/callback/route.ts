@@ -7,7 +7,9 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL('/dashboard', url.origin));
+    const next = url.searchParams.get('next') ?? '';
+    const safe = /^\/(?!\/)[\w\-/]*$/.test(next) ? next : '/dashboard';
+    if (!error) return NextResponse.redirect(new URL(safe, url.origin));
   }
   return NextResponse.redirect(new URL('/login?error=link', url.origin));
 }
