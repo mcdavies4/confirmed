@@ -34,7 +34,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const p = s.parts.find((x) => x.id === partId);
     if (p) {
       if (p.status === 'pending' && url.searchParams.get('verify') === '1') {
-        await settleSale({ id: p.id, reference: p.reference, amount_kobo: p.amount_kobo }).catch(() => null);
+        await settleSale({ id: p.id, reference: p.reference, amount_kobo: p.amount_kobo }, null, { poll: true }).catch(() => null);
         s = (await completeBillIfPaid(id)) ?? s;
       }
       const fresh = s.parts.find((x) => x.id === partId);

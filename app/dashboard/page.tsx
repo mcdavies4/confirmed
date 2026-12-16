@@ -39,63 +39,47 @@ export default async function Dashboard() {
 
   const isOwner = m.role === 'owner';
 
-  // RLS already limits cashiers to their own sales; the filter makes intent explicit.
-  let q = supabase
-    .from('sales')
-    .select('*')
-    .eq('seller_id', m.sellerId)
-    .gte('created_at', startOfTodayLagos().toISOString())
-    .order('created_at', { ascending: false })
-    .limit(150);
-  if (!isOwner) q = q.eq('created_by', user.id);
-  const { data: sales } = await q;
-
-  const list = (sales ?? []) as Sale[];
-  const items = await activeItems(m.sellerId);
-  const { data: countersData } = await createAdmin()
-    .from('counters')
-    .select('id, name')
-    .eq('seller_id', m.sellerId)
-    .eq('active', true)
-    .not('paired_at', 'is', null)
-    .order('created_at');
-  const counters = countersData ?? [];
+  // All of the dashboard's reads at once (they don't depend on each other), instead of one after another.
+  const since = startOfTodayLagos().toISOString();
+  const admin = createAdmin();
+  let q = supabase.from('sales').select('*').eq('seller_id', m.sellerId).gte('created_at', since).order('created_at', { ascending: false }).limit(150);
+  if (!isOwner) q = q.eq('created_by', user.id); // RLS already limits cashiers; this makes intent explicit
   let bq = supabase
     .from('bills')
     .select('id, total_kobo, note, created_at, created_by_name')
     .eq('seller_id', m.sellerId)
     .eq('status', 'open')
-    .gte('created_at', startOfTodayLagos().toISOString())
+    .gte('created_at', since)
     .order('created_at', { ascending: false })
     .limit(20);
   if (!isOwner) bq = bq.eq('created_by', user.id);
-  const { data: openBillsData } = await bq;
-  const openBills = openBillsData ?? [];
-  const paid = list.filter((s) => s.status === 'paid');
-  const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
-
-  const { data: shopRow } = await createAdmin().from('sellers').select('shop_code, voice_lang, provider, bachs_ready, bachs_status, plan_until').eq('id', m.sellerId).maybeSingle();
   let tq = supabase
     .from('till_entries')
     .select('id, kind, amount_kobo, note, created_at, created_by_name')
     .eq('seller_id', m.sellerId)
-    .gte('created_at', startOfTodayLagos().toISOString())
+    .gte('created_at', since)
     .order('created_at', { ascending: false })
     .limit(100);
   if (!isOwner) tq = tq.eq('created_by', user.id);
-  const { data: tillData } = await tq;
+
+  const [{ data: sales }, items, { data: countersData }, { data: openBillsData }, { data: shopRow }, { data: tillData }, setupSteps] = await Promise.all([
+    q,
+    activeItems(m.sellerId),
+    admin.from('counters').select('id, name').eq('seller_id', m.sellerId).eq('active', true).not('paired_at', 'is', null).order('created_at'),
+    bq,
+    admin.from('sellers').select('shop_code, voice_lang, provider, bachs_ready, bachs_status, plan_until, bank_name, account_number').eq('id', m.sellerId).maybeSingle(),
+    tq,
+    isOwner ? getSetup(m.sellerId) : Promise.resolve(null),
+  ]);
+
+  const list = (sales ?? []) as Sale[];
+  const counters = countersData ?? [];
+  const openBills = openBillsData ?? [];
+  const paid = list.filter((s) => s.status === 'paid');
+  const total = paid.reduce((sum, s) => sum + (s.paid_amount_kobo ?? s.amount_kobo), 0);
   const till = (tillData ?? []) as { id: string; kind: 'cash' | 'pos'; amount_kobo: number; note: string | null; created_at: string; created_by_name: string | null }[];
   const shopCode = shopRow?.shop_code ?? '';
-
-  let settle = '';
-  if (isOwner) {
-    const { data: seller } = await supabase
-      .from('sellers')
-      .select('bank_name, account_number')
-      .eq('id', m.sellerId)
-      .maybeSingle();
-    if (seller?.account_number) settle = `${seller.bank_name ?? 'Bank'} •••${String(seller.account_number).slice(-4)}`;
-  }
+  const settle = isOwner && shopRow?.account_number ? `${shopRow.bank_name ?? 'Bank'} •••${String(shopRow.account_number).slice(-4)}` : '';
 
   return (
     <main className="wrap stack">
@@ -118,7 +102,7 @@ export default async function Dashboard() {
         </Link>
       )}
 
-      {isOwner && <SetupChecklist steps={await getSetup(m.sellerId)} />}
+      {isOwner && setupSteps && <SetupChecklist steps={setupSteps} />}
 
       {!isOwner && shopRow?.provider === 'bachs' && !shopRow.bachs_ready && (
         <div className="card stack" style={{ borderColor: 'var(--amber)' }}>

@@ -45,7 +45,7 @@ export async function GET(request: Request) {
       .maybeSingle();
 
     if (sale?.status === 'pending' && verify) {
-      await settleSale({ id: sale.id, reference: sale.reference, amount_kobo: sale.amount_kobo }).catch(() => null);
+      await settleSale({ id: sale.id, reference: sale.reference, amount_kobo: sale.amount_kobo }, null, { poll: true }).catch(() => null);
       ({ data: sale } = await admin
         .from('sales')
         .select('id, reference, status, amount_kobo, paid_amount_kobo, pay_amount_kobo, pay_bank, pay_account_number, pay_account_name, expires_at, note, items, payer_name, payer_bank, paid_at')

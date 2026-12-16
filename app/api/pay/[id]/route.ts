@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
   let status = data.status;
   if (status === 'pending' && new URL(request.url).searchParams.get('verify') === '1') {
-    status = await settleSale({ id: data.id, reference: data.reference, amount_kobo: data.amount_kobo }).catch(() => status);
+    status = await settleSale({ id: data.id, reference: data.reference, amount_kobo: data.amount_kobo }, null, { poll: true }).catch(() => status);
   }
   return NextResponse.json({ status }, { headers: { 'Cache-Control': 'no-store' } });
 }

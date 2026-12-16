@@ -5,12 +5,21 @@ import { notifySalePaid } from '@/lib/notify';
 
 type Result = 'paid' | 'failed' | 'pending';
 
+// Polling screens (cashier, counter, customer link) can all ask about the same sale at once.
+// For those polls (opts.poll), ask the provider at most once every few seconds per sale. Webhooks always go through.
+const lastAsked = new Map<string, number>();
+const ASK_EVERY_MS = 4000;
+
 /**
  * Asks the payment provider for the final status of a sale and records it. Used by webhooks and as a
  * fallback when a webhook is late or missing. Never trusts a webhook body or the customer on its own.
  * `hintChargeId` is a charge id from a Bachs webhook; it is re-fetched from Bachs before use.
  */
-export async function settleSale(sale: { id: string; reference: string; amount_kobo: number }, hintChargeId?: string | null): Promise<Result> {
+export async function settleSale(
+  sale: { id: string; reference: string; amount_kobo: number },
+  hintChargeId?: string | null,
+  opts?: { poll?: boolean }
+): Promise<Result> {
   const admin = createAdmin();
   const { data: row } = await admin
     .from('sales')
@@ -19,6 +28,12 @@ export async function settleSale(sale: { id: string; reference: string; amount_k
     .maybeSingle();
   if (!row) return 'pending';
   if (row.status === 'paid') return 'paid';
+  if (opts?.poll) {
+    const now = Date.now();
+    if (now - (lastAsked.get(row.id) ?? 0) < ASK_EVERY_MS) return 'pending';
+    lastAsked.set(row.id, now);
+    if (lastAsked.size > 5000) lastAsked.clear();
+  }
   return row.provider === 'bachs' ? settleBachs(row, hintChargeId ?? null) : settlePaystack(row);
 }
 

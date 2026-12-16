@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     // and always once more before declaring a sale expired.
     if (askPaystack || pastExpiry) {
       try {
-        const result = await settleSale(sale);
+        const result = await settleSale(sale, null, { poll: !pastExpiry });
         if (result !== 'pending') {
           const { data: fresh } = await supabase.from('sales').select('*').eq('id', id).maybeSingle();
           return NextResponse.json({ sale: fresh ?? sale }, { headers: { 'Cache-Control': 'no-store' } });
