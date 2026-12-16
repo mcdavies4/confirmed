@@ -78,9 +78,15 @@ export function toKobo(v: unknown): number | null {
   const n = Number(v);
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 }
+/** Bachs list responses use different keys (items, data, destinations, payouts…). Take whichever array is there. */
 function list(x: any): any[] {
   if (Array.isArray(x)) return x;
-  return x?.items ?? x?.data ?? x?.results ?? [];
+  if (!x || typeof x !== 'object') return [];
+  for (const k of ['items', 'data', 'results', 'destinations', 'payouts', 'transfers', 'banks']) {
+    if (Array.isArray(x[k])) return x[k];
+  }
+  const firstArray = Object.values(x).find(Array.isArray);
+  return (firstArray as any[]) ?? [];
 }
 
 // ---------- connected accounts ----------
