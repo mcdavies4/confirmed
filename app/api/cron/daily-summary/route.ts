@@ -4,6 +4,7 @@ import { buildDaySummary, hasActivity, ownerEmail, renderSummaryEmail, sendEmail
 import { todayLagosISODate } from '@/lib/format';
 import { syncSettlements } from '@/lib/settlements';
 import { payoutAvailable } from '@/lib/bachs';
+import { emailAdmins } from '@/lib/payoutAlerts';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -21,17 +22,27 @@ export async function GET(request: Request) {
   let payouts = 0;
   const { data: nightly } = await createAdmin()
     .from('sellers')
-    .select('id, bachs_account_id')
+    .select('id, business_name, bachs_account_id')
     .eq('provider', 'bachs')
     .eq('bachs_ready', true)
     .eq('payout_mode', 'nightly');
+  const problems: string[] = [];
   for (const s of nightly ?? []) {
     if (!s.bachs_account_id) continue;
     const r = await payoutAvailable(s.bachs_account_id, `KNIGHT-${date}-${s.id.slice(0, 8)}`).catch((e) => {
       console.warn('[nightly payout]', s.id, (e as Error).message);
+      problems.push(`${s.business_name} (${s.bachs_account_id}): ${(e as Error).message}`);
       return null;
     });
     if (r && !r.skipped) payouts++;
+  }
+  // One email a night listing every shop whose payout couldn't start (no bank, bank under review, Bachs error).
+  if (problems.length) {
+    await emailAdmins(`Nightly payouts: ${problems.length} couldn't start`, [
+      `${payouts} payout${payouts === 1 ? '' : 's'} started tonight. These couldn't start:`,
+      ...problems,
+      'Their money stays safe in their Bachs balance. Fix the issue, then press Retry payout on /admin.',
+    ]);
   }
 
   const { data: sellers } = await createAdmin().from('sellers').select('id').eq('email_summary', true);

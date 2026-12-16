@@ -7,6 +7,8 @@ import { pricingConfig, platformFee } from '@/lib/pricing';
 import { planActive } from '@/lib/plan';
 import { isAdmin } from '@/lib/admin';
 import AdminTransfer from '@/components/AdminTransfer';
+import AdminPayouts from '@/components/AdminPayouts';
+import { Suspense } from 'react';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Konfam admin', robots: { index: false } };
@@ -277,6 +279,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           {sales30.length === 0 && <p className="small muted">No sales in the last 30 days.</p>}
         </div>
       </section>
+
+      <Suspense fallback={<div className="card small muted">Loading payouts from Bachs…</div>}>
+        <AdminPayouts
+          shops={sellers.filter((s) => s.bachs_account_id).map((s) => ({ id: s.id, name: s.business_name, account: s.bachs_account_id as string, payoutMode: s.payout_mode ?? 'nightly' }))}
+        />
+      </Suspense>
 
       <AdminTransfer
         shops={sellers.filter((s) => s.bachs_account_id).map((s) => ({ id: s.id, name: s.business_name, account: s.bachs_account_id as string }))}

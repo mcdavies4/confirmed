@@ -322,6 +322,23 @@ export async function listPayouts(accountId: string): Promise<Payout[]> {
   }));
 }
 
+export type KonfamTransfer = { id: string; amountKobo: number; toShop: boolean; description: string | null; status: string; created_at: string | null };
+
+/** Money moved by hand between Konfam and this shop (both directions), so the shop can see every one. */
+export async function konfamTransfers(accountId: string): Promise<KonfamTransfer[]> {
+  const r = await bachs('/v1/transfers', { query: { connected_account_id: accountId, kind: 'manual', limit: '20' } });
+  return list(r)
+    .filter((x: any) => (x.kind ?? 'manual') === 'manual' && (x.destination === accountId || x.source === accountId))
+    .map((x: any) => ({
+      id: String(x.id),
+      amountKobo: toKobo(x.amount) ?? 0,
+      toShop: x.destination === accountId,
+      description: x.description ?? null,
+      status: String(x.status ?? 'pending').toLowerCase(),
+      created_at: x.created_at ?? null,
+    }));
+}
+
 /** Pays the shop's whole available NGN balance to its default bank account, leaving room for the payout fee. */
 export async function payoutAvailable(accountId: string, reference: string) {
   const fee = Math.round(Number(process.env.BACHS_PAYOUT_FEE_NAIRA ?? '50') * 100);

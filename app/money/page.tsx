@@ -8,7 +8,7 @@ import SignOutButton from '@/components/SignOutButton';
 import SyncSettlementsButton from '@/components/SyncSettlementsButton';
 import WithdrawButton from '@/components/WithdrawButton';
 import PayoutBankForm from '@/components/PayoutBankForm';
-import { balance, listPayouts, payoutDestinations, pickDestination, type Balance, type Payout, type PayoutDestination } from '@/lib/bachs';
+import { balance, listPayouts, payoutDestinations, pickDestination, konfamTransfers, type Balance, type Payout, type PayoutDestination, type KonfamTransfer } from '@/lib/bachs';
 import { refreshBachsSeller } from '@/lib/bachsSeller';
 
 export const dynamic = 'force-dynamic';
@@ -120,18 +120,21 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
   let bal: Balance | null = null;
   let payouts: Payout[] = [];
   let dest: PayoutDestination | null = null;
+  let moves: KonfamTransfer[] = [];
   let error = '';
   if (accountId) {
     await refreshBachsSeller({ sellerId }).catch(() => null); // keeps the "settles to" bank current
     try {
-      const [b, p, d] = await Promise.all([
+      const [b, p, d, tr] = await Promise.all([
         balance(accountId),
         listPayouts(accountId).catch(() => []),
         payoutDestinations(accountId).catch(() => []),
+        konfamTransfers(accountId).catch(() => []),
       ]);
       bal = b;
       payouts = p;
       dest = pickDestination(d);
+      moves = tr;
     } catch (e) {
       error = (e as Error).message;
     }
@@ -190,6 +193,27 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
           Your money sits in your own Bachs account, not with Konfam. A small Bachs payout fee applies to each payout.
         </p>
       </div>
+
+      {moves.length > 0 && (
+        <div className="card">
+          <div className="small muted" style={{ marginBottom: 6 }}>Money moved by Konfam</div>
+          <div className="list">
+            {moves.map((x) => (
+              <div key={x.id} className="list-item">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 800 }}>{x.toShop ? '+' : '−'}{naira(x.amountKobo)}</div>
+                  <div className="small muted">
+                    {x.toShop ? 'Konfam sent to your balance' : 'Moved from your balance to Konfam'}
+                    {x.description ? ` · ${x.description}` : ''} · {when(x.created_at)}
+                  </div>
+                </div>
+                <span className={`tag ${x.status === 'paid' ? 'paid' : 'pending'}`}>{x.status}</span>
+              </div>
+            ))}
+          </div>
+          <p className="small muted" style={{ margin: '10px 0 0' }}>Every time Konfam moves money to or from your balance, it shows here.</p>
+        </div>
+      )}
 
       <div className="card">
         <div className="small muted" style={{ marginBottom: 6 }}>Recent payouts</div>
