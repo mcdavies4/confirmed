@@ -115,22 +115,22 @@ export default function NewSaleForm({
         submit('sale');
       }}
     >
-      <div className="row">
-        <label htmlFor="amt" style={{ margin: 0 }}>New sale</label>
-        {counters.length > 0 && (
-          <select
-            aria-label="Counter screen"
-            value={counterId}
-            onChange={(e) => pickCounter(e.target.value)}
-            style={{ width: 'auto', padding: '6px 10px', fontSize: 14 }}
-          >
-            <option value="">No counter screen</option>
+      <label htmlFor="amt" style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Take payment</label>
+      {counters.length > 0 && (
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="small muted">Show the account number on</span>
+          <div className="seg" role="radiogroup" aria-label="Where to show the account number">
+            <button type="button" role="radio" aria-checked={!counterId} className={!counterId ? 'on' : ''} onClick={() => pickCounter('')}>
+              This phone
+            </button>
             {counters.map((c) => (
-              <option key={c.id} value={c.id}>🖥️ {c.name}</option>
+              <button type="button" role="radio" key={c.id} aria-checked={counterId === c.id} className={counterId === c.id ? 'on' : ''} onClick={() => pickCounter(c.id)}>
+                {c.name}
+              </button>
             ))}
-          </select>
-        )}
-      </div>
+          </div>
+        </div>
+      )}
 
       {items.length > 0 && (
         <div className="item-grid">

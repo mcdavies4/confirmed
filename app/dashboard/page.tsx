@@ -138,6 +138,14 @@ export default async function Dashboard() {
         </div>
       )}
 
+      <div id="new-sale" />
+      <NewSaleForm
+        cfg={shopRow?.plan_until && Date.parse(shopRow.plan_until) > Date.now() ? { ...pricingConfig(shopRow?.provider), platformPercent: 0 } : pricingConfig(shopRow?.provider)}
+        showFees={isOwner}
+        items={items.map(({ id, name, price_kobo }) => ({ id, name, price_kobo }))}
+        counters={counters}
+      />
+
       {isOwner && (
         <Link href="/sign" className="card row small" style={{ textDecoration: 'none' }}>
           <span>🪧 Print your counter sign with shop code <b>{shopCode}</b></span>
@@ -146,14 +154,6 @@ export default async function Dashboard() {
       )}
       {isOwner && <EnableNotifications />}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
-
-      <div id="new-sale" />
-      <NewSaleForm
-        cfg={shopRow?.plan_until && Date.parse(shopRow.plan_until) > Date.now() ? { ...pricingConfig(shopRow?.provider), platformPercent: 0 } : pricingConfig(shopRow?.provider)}
-        showFees={isOwner}
-        items={items.map(({ id, name, price_kobo }) => ({ id, name, price_kobo }))}
-        counters={counters}
-      />
 
       {openBills.length > 0 && (
         <div className="card">

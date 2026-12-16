@@ -285,3 +285,12 @@ a, button, .btn, .tab, input[type="checkbox"], select { touch-action: manipulati
 .admin-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-search { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: 15px; min-width: 0; width: 200px; }
 @media (max-width: 560px) { .admin-shop { flex-direction: column; } .admin-shop > .stack:last-child { text-align: left !important; } }
+
+/* ---------- take-payment choices ---------- */
+.mode-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; cursor: pointer; min-height: 44px; }
+.mode-pick b { font-size: 16px; }
+.mode-pick.active { border-color: var(--green); box-shadow: 0 0 0 2px rgba(34,197,94,.25); }
+.seg { display: flex; gap: 4px; flex-wrap: wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg button { flex: 1 1 auto; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.seg button.on { background: var(--green); color: var(--green-ink, #052e16); }
+.linkish { background: none; border: 0; padding: 0; color: var(--green); font: inherit; text-decoration: underline; cursor: pointer; }

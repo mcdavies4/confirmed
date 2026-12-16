@@ -94,7 +94,7 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
       action: verified ? { label: 'Make test sale', href: '#new-sale' } : null,
       clip: '/howto-sale',
       howto: [
-        'Below, type 100 under New sale and tap Create sale.',
+        'Under Take payment, type 100 and tap Create sale.',
         'Transfer ₦100 from your own bank app to the account number shown.',
         'Wait for the green screen and the ka-ching. Only release goods after that.',
       ],
