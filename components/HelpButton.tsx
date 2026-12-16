@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
 // Pages customers see (paying, receipts, counter screen) never show the help button.
-const HIDE = ['/pay', '/b/', '/r/', '/counter', '/privacy', '/delete-account'];
+const HIDE = ['/pay', '/b/', '/r/', '/counter', '/privacy', '/delete-account', '/admin'];
 const PAGE: Record<string, string> = {
   '/dashboard': 'Today', '/money': 'Money', '/staff': 'Staff', '/settings': 'Settings', '/onboarding': 'Shop setup',
   '/login': 'Sign in', '/items': 'Items', '/reports': 'Reports', '/close': 'Close till', '/how-to': 'How-to video', '/': 'Homepage',
