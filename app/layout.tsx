@@ -7,11 +7,11 @@ export const metadata: Metadata = {
   description: 'A fresh account number for every sale, and a voice alert only when the money truly lands.',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon.svg', apple: '/icon-180.png' },
-  appleWebApp: { capable: true, title: 'Konfam', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Konfam', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b1f17',
+  themeColor: '#f3f6f4',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,

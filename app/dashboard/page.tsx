@@ -17,6 +17,21 @@ import { isAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
 
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Africa/Lagos' }).format(new Date()));
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+const IP = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+const QA = {
+  pay: <svg {...IP}><rect x="5" y="2.5" width="14" height="19" rx="3" /><path d="M9 7h6" /><path d="M9 11h.01M12 11h.01M15 11h.01M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h6" /></svg>,
+  money: <svg {...IP}><rect x="2.5" y="6" width="19" height="13" rx="3" /><path d="M2.5 10h19" /><path d="M16 15h2" /></svg>,
+  reports: <svg {...IP}><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>,
+  sign: <svg {...IP}><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M12 16v4" /><path d="M8 20h8" /><path d="M7 8h10M7 12h6" /></svg>,
+  cash: <svg {...IP}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9v.01M18 15v.01" /></svg>,
+  help: <svg {...IP}><circle cx="12" cy="12" r="9.5" /><path d="M10 15.5 15.5 12 10 8.5z" /></svg>,
+};
+
 export default async function Dashboard() {
   const { supabase, user, m } = await requireMember();
 
@@ -85,14 +100,30 @@ export default async function Dashboard() {
     <main className="wrap stack">
       <div className="row">
         <div>
-          <div className="brand"><span className="dot" /> {m.businessName}</div>
-          <div className="small muted" style={{ marginTop: 2 }}>
-            {isOwner ? 'Owner' : `Cashier · ${m.displayName}`}
-            {shopCode && <> · code <b style={{ color: 'var(--text)' }}>{shopCode}</b></>}
-          </div>
+          <div className="small muted">{greeting()}, {isOwner ? 'boss' : m.displayName.split(' ')[0]}</div>
+          <div className="brand" style={{ marginTop: 2 }}><span className="dot" /> {m.businessName}</div>
         </div>
         <SignOutButton />
       </div>
+
+      <section className="bal-card" aria-label="Today's confirmed money">
+        <div className="bal-label">
+          {isOwner ? 'Confirmed today · all staff' : 'You confirmed today'}
+          <span className="bal-chip" style={{ marginLeft: 'auto' }}>{paid.length} paid</span>
+        </div>
+        <div className="bal-amount">{naira(total)}</div>
+        <div className="bal-meta">
+          <span>{shopCode ? <>Shop code <b style={{ color: '#fff', letterSpacing: '.08em' }}>{shopCode}</b></> : isOwner ? 'Owner' : `Cashier · ${m.displayName}`}</span>
+          {settle ? <Link href="/money">Pays to {settle} →</Link> : isOwner ? <Link href="/money">Add payout bank →</Link> : null}
+        </div>
+      </section>
+
+      <nav className="qa" aria-label="Quick actions">
+        <a href="#new-sale"><i>{QA.pay}</i>Take payment</a>
+        {isOwner ? <Link href="/money"><i>{QA.money}</i>Money</Link> : <a href="#sales"><i>{QA.reports}</i>My sales</a>}
+        {isOwner ? <Link href="/reports"><i>{QA.reports}</i>Reports</Link> : <a href="#till"><i>{QA.cash}</i>Cash / POS</a>}
+        {isOwner ? <Link href="/sign"><i>{QA.sign}</i>Counter sign</Link> : <Link href="/how-to"><i>{QA.help}</i>How-to</Link>}
+      </nav>
 
       {isOwner && <OwnerTabs active="/dashboard" />}
       {isAdmin(user.email) && (
@@ -137,12 +168,6 @@ export default async function Dashboard() {
         counters={counters}
       />
 
-      {isOwner && (
-        <Link href="/sign" className="card row small" style={{ textDecoration: 'none' }}>
-          <span>🪧 Print your counter sign with shop code <b>{shopCode}</b></span>
-          <span className="muted">→</span>
-        </Link>
-      )}
       {isOwner && <div id="alerts" style={{ scrollMarginTop: 16 }}><EnableNotifications /></div>}
       {isOwner && <OwnerLiveFeed sellerId={m.sellerId} ownerId={user.id} voice={asVoice(shopRow?.voice_lang)} />}
 
@@ -167,23 +192,11 @@ export default async function Dashboard() {
         </div>
       )}
 
-      <div className="card">
-        <div className="row">
-          <div>
-            <div className="small muted">{isOwner ? 'Confirmed today (all staff)' : 'You confirmed today'}</div>
-            <div className="total">{naira(total)}</div>
-          </div>
-          <div className="small muted" style={{ textAlign: 'right' }}>
-            {paid.length} paid
-            {settle && (<><br /><Link href="/money" style={{ color: 'inherit' }}>settles to {settle} →</Link></>)}
-          </div>
-        </div>
-      </div>
-
+      <div id="till" />
       <TillEntries entries={till} isOwner={isOwner} />
 
-      <div className="card">
-        <div className="small muted" style={{ marginBottom: 4 }}>{isOwner ? 'Today’s sales' : 'Your sales today'}</div>
+      <div className="card" id="sales" style={{ scrollMarginTop: 16 }}>
+        <div className="sec-title">{isOwner ? 'Today’s sales' : 'Your sales today'}</div>
         {list.length === 0 ? (
           <p className="muted small" style={{ margin: '8px 0' }}>No sales yet today.</p>
         ) : (

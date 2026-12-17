@@ -254,7 +254,7 @@ export default function CounterScreen() {
 
       {view.type === 'rejected' && (
         <div className="c-idle">
-          <div className="c-idle-title" style={{ color: '#fca5a5' }}>Payment rejected</div>
+          <div className="c-idle-title" style={{ color: 'var(--red)' }}>Payment rejected</div>
           <div style={{ fontSize: 20 }}>The wrong amount was sent or the bank blocked it. Please check with your bank and ask the cashier for a new account number.</div>
         </div>
       )}

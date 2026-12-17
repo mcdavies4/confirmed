@@ -5,9 +5,9 @@ export const metadata: Metadata = {
   title: 'Konfam counter',
   robots: { index: false },
   manifest: '/counter.webmanifest',
-  appleWebApp: { capable: true, title: 'Counter', statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: 'Counter', statusBarStyle: 'default' },
 };
-export const viewport: Viewport = { themeColor: '#0b1f17', width: 'device-width', initialScale: 1, maximumScale: 1 };
+export const viewport: Viewport = { themeColor: '#f3f6f4', width: 'device-width', initialScale: 1, maximumScale: 1 };
 
 // Customer-facing screen. Paired by the owner; no staff login on this device.
 export default function CounterPage() {

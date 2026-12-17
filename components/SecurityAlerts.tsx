@@ -27,7 +27,7 @@ export default function SecurityAlerts({ initial }: { initial: DeviceAlert[] }) 
 
   return (
     <div className="card stack" style={{ borderColor: 'var(--red)', gap: 10 }}>
-      <div style={{ fontWeight: 800, color: '#fca5a5' }}>⚠️ Security alerts</div>
+      <div style={{ fontWeight: 800, color: 'var(--red)' }}>⚠️ Security alerts</div>
       {open.map((a) => (
         <div key={a.id} className="stack" style={{ gap: 6, paddingBottom: 10, borderBottom: '1px solid var(--line)' }}>
           <div className="small">

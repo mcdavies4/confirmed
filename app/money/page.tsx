@@ -174,25 +174,28 @@ async function BachsMoney({ sellerId, businessName, accountId }: { sellerId: str
 
       {error && <div className="error">Couldn&rsquo;t reach Bachs: {error}</div>}
 
-      <PayoutBankForm
-        current={dest ? { bank: dest.bank_name, last4: dest.account_number ? String(dest.account_number).slice(-4) : null, name: dest.account_name, status: dest.status } : null}
-      />
-
-      <div className="card stack" style={{ gap: 6 }}>
-        <div className="small muted">Ready to send to your bank</div>
-        <div className="total" style={{ color: 'var(--green)' }}>{naira(bal?.availableKobo ?? 0)}</div>
-        <div className="small muted">
-          {naira(bal?.pendingKobo ?? 0)} more is still settling at Bachs.
-          {seller?.account_name ? <> Pays into {seller.account_name} · {seller.bank_name ?? 'Bank'} ••{String(seller.account_number ?? '').slice(-4)}</> : null}
+      <section className="bal-card" aria-label="Your balance">
+        <div className="bal-label">Ready to send to your bank</div>
+        <div className="bal-amount">{naira(bal?.availableKobo ?? 0)}</div>
+        <div className="bal-meta">
+          <span>{naira(bal?.pendingKobo ?? 0)} settling</span>
+          {dest ? <span>Pays to {dest.bank_name ?? 'Bank'} ••{String(dest.account_number ?? '').slice(-4)}</span> : <span>No payout bank yet</span>}
         </div>
+      </section>
+
+      <div className="card stack" style={{ gap: 8 }}>
         <WithdrawButton disabled={!seller?.bachs_ready || !bal?.availableKobo || !dest?.usable} />
-        <p className="small" style={{ margin: 0, color: payoutNote.tone === 'wait' ? '#fbbf24' : 'var(--muted)' }}>
+        <p className="small" style={{ margin: 0, color: payoutNote.tone === 'wait' ? 'var(--amber)' : 'var(--muted)' }}>
           {payoutNote.text}
         </p>
         <p className="small muted" style={{ margin: 0 }}>
-          Your money sits in your own Bachs account, not with Konfam. A small Bachs payout fee applies to each payout.
+          🔒 Your money sits in your own Bachs account, not with Konfam. Bachs charges ₦50 per payout.
         </p>
       </div>
+
+      <PayoutBankForm
+        current={dest ? { bank: dest.bank_name, last4: dest.account_number ? String(dest.account_number).slice(-4) : null, name: dest.account_name, status: dest.status } : null}
+      />
 
       {moves.length > 0 && (
         <div className="card">
