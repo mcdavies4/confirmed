@@ -27,7 +27,7 @@ function num(v: string | undefined, fallback: number) {
 
 /**
  * Server only (reads env). Konfam 0.5% capped at ₦500.
- * Bachs (default): 1% capped at ₦300 on NGN bank transfers, paid by the shop.
+ * Bachs (default): 1.5% capped at ₦2,000 on bank transfers at checkout (Bachs's published rate), paid by the shop.
  * Paystack: 1.5% + ₦100, ₦100 waived under ₦2,500, capped at ₦2,000.
  * The "paystack*" field names are kept for compatibility; they hold whichever processor's rates apply.
  */
@@ -39,10 +39,10 @@ export function pricingConfig(provider?: string | null): PricingConfig {
       platformCapKobo: Math.round(num(process.env.PLATFORM_FEE_CAP_NAIRA, 200) * 100),
       freeUnderKobo: Math.round(num(process.env.PLATFORM_FREE_UNDER_NAIRA, 1000) * 100),
       planMonthlyKobo: Math.round(num(process.env.PLAN_MONTHLY_NAIRA, 5000) * 100),
-      paystackPercent: num(process.env.BACHS_FEE_PERCENT, 1),
+      paystackPercent: num(process.env.BACHS_FEE_PERCENT, 1.5),
       paystackFlatKobo: Math.round(num(process.env.BACHS_FEE_FLAT_NAIRA, 0) * 100),
       paystackFlatWaiverUnderKobo: 0,
-      paystackCapKobo: Math.round(num(process.env.BACHS_FEE_CAP_NAIRA, 300) * 100),
+      paystackCapKobo: Math.round(num(process.env.BACHS_FEE_CAP_NAIRA, 2000) * 100),
       feeBearer: 'subaccount', // direct charges: the shop is the merchant and pays the processing fee
       processorName: 'Bachs',
     };
