@@ -7,6 +7,9 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.graphics.Color;
+import android.view.View;
+import android.view.Window;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -17,7 +20,19 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        lightSystemBars();
         createPaymentsChannel();
+    }
+
+    /** Light status and navigation bars with dark icons, to match the light web app. */
+    @SuppressWarnings("deprecation")
+    private void lightSystemBars() {
+        Window w = getWindow();
+        w.setStatusBarColor(Color.parseColor("#F3F6F4"));
+        w.setNavigationBarColor(Color.parseColor("#FFFFFF"));
+        int flags = w.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        w.getDecorView().setSystemUiVisibility(flags);
     }
 
     private void createPaymentsChannel() {
