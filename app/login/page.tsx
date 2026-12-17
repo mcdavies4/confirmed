@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import PlayBadge from '@/components/PlayBadge';
 import { createClient } from '@/lib/supabase/client';
 
 export default function Login() {
@@ -178,6 +179,7 @@ export default function Login() {
           <p className="small muted" style={{ margin: 0 }}>You can also tap the link in the email if it opens in this browser.</p>
         </form>
       )}
+      {!sent && <PlayBadge note="Prefer the app? Same account, louder alerts." />}
     </main>
   );
 }

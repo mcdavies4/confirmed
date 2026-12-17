@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PlayBadge from '@/components/PlayBadge';
 import HowToVideo from '@/components/HowToVideo';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/supabase/server';
@@ -34,6 +35,7 @@ export default async function Home() {
         </div>
 
         <Link href="/login" className="btn">Get started — no setup fee</Link>
+        <PlayBadge note="Android app · loud alerts even when the phone is locked" />
 
         <section id="how-it-works" className="stack" style={{ marginTop: 36 }}>
           <h2 style={{ margin: 0 }}>Watch how it works</h2>
@@ -95,6 +97,7 @@ export default async function Home() {
         </section>
 
         <Link href="/login" className="btn" style={{ marginTop: 24 }}>Start taking confirmed payments</Link>
+        <div style={{ marginTop: 16 }}><PlayBadge /></div>
         <footer className="small muted center" style={{ padding: '24px 0' }}>
         Konfam by The 36th Solutions Ltd · <a href="/privacy">Privacy</a> · <a href="/delete-account">Delete account</a>
       </footer>
