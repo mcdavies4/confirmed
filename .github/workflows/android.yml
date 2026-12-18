@@ -73,6 +73,8 @@ jobs:
           if [ -z "$KEYSTORE_B64" ]; then echo "No signing secrets - skipping Play Store bundle"; exit 0; fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/konfam.jks"
           KONFAM_KEYSTORE_PATH="$RUNNER_TEMP/konfam.jks" ./gradlew bundleRelease --no-daemon
+          echo "== Upload key that signed this bundle (must match Play Console > App integrity > Upload key) =="
+          keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -E "SHA1|SHA256|Owner"
 
       - uses: actions/upload-artifact@v4
         if: hashFiles('android-app/android/app/build/outputs/bundle/release/app-release.aab') != ''
