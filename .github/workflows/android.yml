@@ -14,10 +14,13 @@ jobs:
       run:
         working-directory: android-app
     env:
-      KONFAM_VERSION_CODE: ${{ github.run_number }}
       KONFAM_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+
+      # Play Store already has version code 31, so every build must be higher: run number + 100.
+      - name: Set version code
+        run: echo "KONFAM_VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
