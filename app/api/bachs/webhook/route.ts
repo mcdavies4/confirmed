@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
-import { settleSale } from '@/lib/settle';
+import { settleSale, settleFromBachsEvent } from '@/lib/settle';
 import { validBachsSignature } from '@/lib/bachs';
 import { refreshBachsSeller } from '@/lib/bachsSeller';
 import { confirmPlanPayment } from '@/lib/plan';
@@ -25,7 +25,7 @@ type BachsEvent = {
     session_id?: string | null;
     account?: string;
     charge_id?: string | null;
-    charge?: { id?: string } | null;
+    charge?: { id?: string; [k: string]: unknown } | null;
     checkout_id?: string | null;
     reference?: string | null;
   };
@@ -57,7 +57,13 @@ export async function POST(request: Request) {
       if (d.checkout_id) ({ data: sale } = await admin.from('sales').select(cols).eq('checkout_id', d.checkout_id).maybeSingle());
       if (!sale && d.reference) ({ data: sale } = await admin.from('sales').select(cols).eq('reference', d.reference).maybeSingle());
       if (!sale && chargeId) ({ data: sale } = await admin.from('sales').select(cols).eq('charge_id', chargeId).maybeSingle());
-      if (sale && sale.status !== 'paid') await settleSale(sale, chargeId);
+      if (sale && sale.status !== 'paid') {
+        // Signed event with a succeeded charge: confirm at once. Anything unclear is re-checked with Bachs.
+        const fast = d.charge
+          ? await settleFromBachsEvent(sale, { account: event.account ?? event.organization_id ?? null, checkoutId: d.checkout_id ?? null, charge: d.charge }).catch(() => false)
+          : false;
+        if (!fast) await settleSale(sale, chargeId);
+      }
       // Monthly plan payments are checkouts on Konfam's own account.
       if (!sale && (d.reference?.startsWith('KPLAN-') || d.checkout_id)) {
         await confirmPlanPayment({ checkoutId: d.checkout_id ?? null, reference: d.reference ?? null }, chargeId);

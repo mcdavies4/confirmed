@@ -10,7 +10,7 @@ export default function PayStatus({ id, initial, returned = false }: { id: strin
     const check = async () => {
       tick++;
       // Just back from card/USSD checkout: ask Paystack straight away, then every ~15s.
-      const verify = tick === 0 && returned ? true : tick % 3 === 0;
+      const verify = tick === 0 && returned ? true : tick % 5 === 0;
       try {
         const r = await fetch(`/api/pay/${id}${verify ? '?verify=1' : ''}`, { cache: 'no-store' });
         if (r.ok) setStatus((await r.json()).status);
@@ -19,7 +19,7 @@ export default function PayStatus({ id, initial, returned = false }: { id: strin
       }
     };
     if (returned) check();
-    const t = setInterval(check, 5000);
+    const t = setInterval(check, 2000);
     return () => clearInterval(t);
   }, [id, status, returned]);
 

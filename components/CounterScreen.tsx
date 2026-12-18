@@ -154,7 +154,7 @@ export default function CounterScreen() {
       let wait = 8000;
       try {
         tick.current++;
-        const r = await fetch(`/api/counter/state${tick.current % 8 === 0 ? '?verify=1' : ''}`, {
+        const r = await fetch(`/api/counter/state${tick.current % 10 === 0 ? '?verify=1' : ''}`, {
           headers: { 'x-counter-token': token },
           cache: 'no-store',
         });

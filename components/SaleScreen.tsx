@@ -65,10 +65,10 @@ export default function SaleScreen({
       .subscribe();
 
     let tick = 0;
-    const poll = setInterval(async () => {
+    const check = async () => {
       tick++;
       try {
-        const r = await fetch(`/api/sales/${sale.id}${tick % 5 === 0 ? '?verify=1' : ''}`, { cache: 'no-store' });
+        const r = await fetch(`/api/sales/${sale.id}${tick % 6 === 0 ? '?verify=1' : ''}`, { cache: 'no-store' });
         if (r.ok) {
           const j = await r.json();
           setSale((s) => ({ ...s, ...j.sale }));
@@ -76,11 +76,16 @@ export default function SaleScreen({
       } catch {
         /* offline — keep waiting */
       }
-    }, 4000);
+    };
+    const poll = setInterval(check, 1500);
+    // Phone woken or app reopened: check at once instead of waiting for the next tick.
+    const onShow = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onShow);
 
     return () => {
       supabase.removeChannel(channel);
       clearInterval(poll);
+      document.removeEventListener('visibilitychange', onShow);
     };
   }, [sale.id, sale.status]);
 

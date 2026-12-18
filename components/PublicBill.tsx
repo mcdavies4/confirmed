@@ -72,7 +72,7 @@ export default function PublicBill({
           try { localStorage.setItem(`cf-bill-${billId}`, JSON.stringify(next)); } catch {}
         }
       } catch {}
-    }, 4000);
+    }, 2000);
     return () => clearInterval(t);
   }, [billId, v.status, part]);
 

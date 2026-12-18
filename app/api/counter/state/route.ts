@@ -68,7 +68,7 @@ export async function GET(request: Request) {
           note: sale.note,
           items: sale.items,
         };
-        poll = 2500;
+        poll = 1500;
       } else if (sale.status === 'paid' && sale.paid_at && Date.now() - Date.parse(sale.paid_at) < PAID_SHOW_MS) {
         view = {
           type: 'paid',

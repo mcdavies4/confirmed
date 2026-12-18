@@ -57,7 +57,7 @@ export default function BillScreen({
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bills', filter: `id=eq.${billId}` }, () => refresh())
       .subscribe();
     let tick = 0;
-    const poll = setInterval(() => refresh(++tick % 5 === 0), 4000);
+    const poll = setInterval(() => refresh(++tick % 6 === 0), 2000);
     return () => {
       supabase.removeChannel(ch);
       clearInterval(poll);

@@ -65,6 +65,65 @@ async function markFailed(id: string, fields: Record<string, unknown> = {}) {
 }
 
 // ---------------- Bachs ----------------
+
+/**
+ * Fast path for a signed Bachs webhook that already carries a succeeded charge. The signature proves Bachs sent it,
+ * so the sale is marked paid straight away (screens flip through Realtime), then the payer's name and bank are
+ * filled in and the owner is pushed. Returns false when the event doesn't clearly match, so the caller re-checks with Bachs.
+ */
+export async function settleFromBachsEvent(
+  sale: { id: string; amount_kobo: number },
+  ev: { account: string | null; checkoutId: string | null; charge: any }
+): Promise<boolean> {
+  const c = ev.charge;
+  if (!c?.id || !ev.account || !ev.checkoutId) return false;
+  const admin = createAdmin();
+  const { data: row } = await admin
+    .from('sales')
+    .select('id, seller_id, status, checkout_id, provider')
+    .eq('id', sale.id)
+    .maybeSingle();
+  if (!row || row.provider !== 'bachs' || row.status === 'paid' || row.checkout_id !== ev.checkoutId) return false;
+  const { data: seller } = await admin.from('sellers').select('bachs_account_id').eq('id', row.seller_id).maybeSingle();
+  if (!seller?.bachs_account_id || seller.bachs_account_id !== ev.account) return false;
+  if (c.organization_id && c.organization_id !== ev.account) return false;
+
+  const status = String(c.status ?? '').toLowerCase();
+  const paidKobo = toKobo(c.amount_paid ?? c.amount) ?? 0;
+  if (!PAID.has(status) || paidKobo < sale.amount_kobo || String(c.currency ?? 'NGN').toUpperCase() !== 'NGN') return false;
+
+  const { data: done } = await admin
+    .from('sales')
+    .update({ status: 'paid', charge_id: c.id, paid_amount_kobo: paidKobo, paid_at: c.updated_at ?? new Date().toISOString() })
+    .eq('id', row.id)
+    .neq('status', 'paid')
+    .select('id');
+  if (!done?.length) return true; // someone else marked it paid a moment earlier
+
+  // Payer details: wait briefly so the push can say who paid, but never hold the push up for long.
+  const details = (async () => {
+    const p = await getPayment(ev.account, c.id);
+    const d = p?.payment_method_details ?? {};
+    const bt = d.bank_transfer ?? {};
+    await admin
+      .from('sales')
+      .update({
+        payer_name: bt.sender_name ?? p?.customer?.name ?? null,
+        payer_bank: bt.sender_bank ?? (d.card?.brand ? `${d.card.brand} ••${d.card.last4 ?? ''}` : null),
+        paid_channel: d.type ?? (p?.payment_method ? String(p.payment_method).toLowerCase() : null),
+      })
+      .eq('id', row.id);
+  })().catch(() => null);
+  await Promise.race([details, new Promise((r) => setTimeout(r, 1200))]);
+  await notifySalePaid(row.id);
+  await details;
+  if (process.env.BACHS_INSTANT_PAYOUT === 'true') {
+    const { data: s } = await admin.from('sales').select('reference').eq('id', row.id).maybeSingle();
+    if (s) await payoutAvailable(ev.account, `CNF-PO-${s.reference}`).catch(() => null);
+  }
+  return true;
+}
+
 const PAID = new Set(['succeeded', 'paid', 'accepted', 'overpaid']);
 const DEAD = new Set(['failed', 'expired', 'cancelled', 'canceled']);
 

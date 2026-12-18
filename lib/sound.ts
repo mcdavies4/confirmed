@@ -63,6 +63,6 @@ export function announcePayment(text: string) {
   primeAudio();
   chime();
   if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
-  setTimeout(() => speak(text), 650);
+  setTimeout(() => speak(text), 400);
   setTimeout(() => speak(text), 4200);
 }
