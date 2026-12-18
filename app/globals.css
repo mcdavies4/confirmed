@@ -373,3 +373,4 @@ body:has(.tabbar) .help-fab { bottom: calc(80px + env(safe-area-inset-bottom)); 
 .play-badge span { display: flex; flex-direction: column; line-height: 1.05; }
 .play-badge small { font-size: 10px; letter-spacing: .08em; opacity: .85; }
 .play-badge b { font-size: 19px; font-weight: 800; letter-spacing: -.01em; }
+.in-app .play-wrap { display: none !important; }

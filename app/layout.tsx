@@ -19,7 +19,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Runs before the page is drawn: marks the Android app so web-only bits (like the Play Store button) never flash. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(window.Capacitor||/KonfamApp/.test(navigator.userAgent))document.documentElement.classList.add('in-app')}catch(e){}",
+          }}
+        />
+      </head>
       <body>
         {children}
         <HelpButton />

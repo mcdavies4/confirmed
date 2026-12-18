@@ -30,7 +30,7 @@ export default async function Home() {
           <ol className="steps">
             <li>Your cashier types the amount and taps <b>Create sale</b>.</li>
             <li>Customer transfers to the account number on the screen — or scans to pay by card or USSD.</li>
-            <li>The phone chimes and speaks. You get an alert wherever you are. Money settles to your own bank.</li>
+            <li>The phone chimes and speaks. You get an alert wherever you are. Your money goes to your own bank every night.</li>
           </ol>
         </div>
 
@@ -63,7 +63,7 @@ export default async function Home() {
               <div className="card price-card">
                 <div className="small muted">Konfam · monthly plan</div>
                 <div className="price">{naira(cfg.planMonthlyKobo)}</div>
-                <div className="small muted">a month · <b>no Konfam fee</b> on any sale</div>
+                <div className="small muted">a month · <b>no Konfam fee</b> on any sale ({cfg.processorName}&rsquo;s processing fee still applies)</div>
               </div>
             )}
             <div className="card price-card">

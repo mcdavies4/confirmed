@@ -18,7 +18,7 @@ export function capacitor(): Cap | null {
   return c?.isNativePlatform?.() ? c : null;
 }
 
-export const isNativeApp = () => !!capacitor();
+export const isNativeApp = () => !!capacitor() || (typeof navigator !== 'undefined' && /KonfamApp/.test(navigator.userAgent));
 
 /** Asks for permission (if needed) and sends this phone's push token to Konfam. Returns the permission state. */
 export async function registerNativePush(ask: boolean): Promise<'on' | 'off' | 'denied' | 'unsupported'> {

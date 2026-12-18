@@ -2,7 +2,7 @@
 import { breakdown, type PricingConfig } from '@/lib/pricing';
 import { naira } from '@/lib/format';
 
-const EXAMPLES = [1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000];
+const EXAMPLES = [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 250_000]; // whole-naira fees at 1.5% / 0.5%
 
 /** Scrolling strip: every example sale, what the processor (Bachs/Paystack) takes, what Konfam takes, what the seller gets. */
 export default function PricingTicker({ cfg }: { cfg: PricingConfig }) {
