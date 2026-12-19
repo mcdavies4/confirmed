@@ -24,14 +24,18 @@ const hoursAgo = (iso: string | null) => (iso ? Math.round((Date.now() - Date.pa
 export async function GET(request: Request) {
   if (!allowed(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const admin = createAdmin();
-  const since = new Date(Date.now() - 24 * 36e5).toISOString();
+  // ?days=7 for a weekly view (1–31). The daily agent uses the default of 1.
+  const days = Math.min(31, Math.max(1, Number(new URL(request.url).searchParams.get('days')) || 1));
+  const since = new Date(Date.now() - days * 24 * 36e5).toISOString();
+  const prevSince = new Date(Date.now() - 2 * days * 24 * 36e5).toISOString();
   const week = new Date(Date.now() - 7 * 24 * 36e5).toISOString();
 
-  const [{ data: sales24 }, { data: pending }, { data: sellers }, { data: paidWeek }] = await Promise.all([
+  const [{ data: sales24 }, { data: pending }, { data: sellers }, { data: paidWeek }, { data: prevPaid }] = await Promise.all([
     admin.from('sales').select('seller_id, status, amount_kobo, paid_amount_kobo, created_at, paid_at').gte('created_at', since).limit(10000),
     admin.from('sales').select('id, seller_id, amount_kobo, expires_at, created_at, provider').eq('status', 'pending').limit(2000),
     admin.from('sellers').select('id, business_name, created_at, provider, bachs_ready, bachs_status, bachs_checked_at, plan_until').limit(5000),
     admin.from('sales').select('seller_id').eq('status', 'paid').gte('paid_at', week).limit(20000),
+    admin.from('sales').select('seller_id, amount_kobo, paid_amount_kobo').eq('status', 'paid').gte('created_at', prevSince).lt('created_at', since).limit(20000),
   ]);
 
   const shopName = new Map((sellers ?? []).map((s) => [s.id, s.business_name]));
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       generated_at: new Date().toISOString(),
-      last_24h: {
+      [days === 1 ? 'last_24h' : `last_${days}_days`]: {
         sales_created: s24.length,
         sales_paid: paid24.length,
         paid_volume_naira: naira(paid24.reduce((n, s) => n + (s.paid_amount_kobo ?? s.amount_kobo), 0)),
@@ -73,6 +77,18 @@ export async function GET(request: Request) {
         still_pending: s24.filter((s) => s.status === 'pending').length,
         median_seconds_create_to_paid: waits.length ? waits[Math.floor(waits.length / 2)] : null,
         new_shops: shops.filter((s) => s.created_at >= since).map((s) => s.business_name),
+        shops_with_paid_sales: new Set(paid24.map((s) => s.seller_id)).size,
+        top_shops_by_volume: Object.entries(
+          paid24.reduce<Record<string, number>>((m, s) => ((m[s.seller_id] = (m[s.seller_id] ?? 0) + (s.paid_amount_kobo ?? s.amount_kobo)), m), {})
+        )
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([id, k]) => ({ shop: shopName.get(id) ?? '?', paid_volume_naira: naira(k) })),
+      },
+      previous_period: {
+        sales_paid: (prevPaid ?? []).length,
+        paid_volume_naira: naira((prevPaid ?? []).reduce((n, s) => n + (s.paid_amount_kobo ?? s.amount_kobo), 0)),
+        shops_with_paid_sales: new Set((prevPaid ?? []).map((s) => s.seller_id)).size,
       },
       stuck_pending_sales: { count: stuck.length, examples: stuck.slice(0, 10) },
       shops: {
