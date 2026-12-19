@@ -7,7 +7,7 @@ const appUrl = () => process.env.APP_URL || 'https://www.konfam.xyz';
 const support = () => process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-function layout(title: string, paras: string[], cta?: { label: string; href: string }) {
+export function layout(title: string, paras: string[], cta?: { label: string; href: string }) {
   const help = support()
     ? `<p style="color:#6b7280;font-size:14px">Questions? WhatsApp us on <a href="https://wa.me/${support()}" style="color:#16a34a">+${support()}</a>.</p>`
     : `<p style="color:#6b7280;font-size:14px">Questions? Open Konfam and tap Need help.</p>`;
