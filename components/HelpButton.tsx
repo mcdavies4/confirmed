@@ -12,7 +12,7 @@ const PAGE: Record<string, string> = {
 function link(topic?: string, page?: string) {
   const num = (process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || '').replace(/\D/g, '');
   const text = `Hi Konfam, I need help${topic ? ` with "${topic}"` : ''}${page ? ` (on the ${page} page)` : ''}.`;
-  return num ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : `mailto:the36thltd@outlook.com?subject=${encodeURIComponent('Konfam help')}&body=${encodeURIComponent(text)}`;
+  return num ? `https://wa.me/${num}?text=${encodeURIComponent(text)}` : `mailto:support@konfam.xyz?subject=${encodeURIComponent('Konfam help')}&body=${encodeURIComponent(text)}`;
 }
 
 /** Floating "Need help?" that opens WhatsApp (or email) with the page and step already typed. */

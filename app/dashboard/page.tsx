@@ -146,7 +146,7 @@ export default async function Dashboard() {
           </b>
           <span className="small muted">
             {shopRow.bachs_status === 'rejected'
-              ? 'Contact support@bachs.io, or reply to your Konfam welcome email.'
+              ? 'Email support@konfam.xyz and we’ll find out why and what you can do next.'
               : shopRow.bachs_status === 'checking'
                 ? 'A person at Bachs reviews every new business, so there’s no fixed time. The owner gets an email the moment it’s approved.'
                 : 'Bachs, our payment partner, needs your BVN, a quick ID check and the bank account your money is paid into.'}

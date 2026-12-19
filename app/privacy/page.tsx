@@ -4,7 +4,7 @@ import Link from 'next/link';
 export const metadata: Metadata = { title: 'Privacy policy · Konfam' };
 
 const UPDATED = '13 December 2026';
-const CONTACT = 'the36thltd@outlook.com';
+const CONTACT = 'support@konfam.xyz';
 
 export default function Privacy() {
   return (

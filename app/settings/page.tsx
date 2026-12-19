@@ -52,6 +52,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <span>🪧 Print counter sign · shop code <b>{s?.shop_code}</b></span>
         <span className="muted">→</span>
       </a>
+      <div className="card stack" style={{ gap: 6 }}>
+        <b>Help &amp; support</b>
+        <span className="small muted">We reply fast. Tell us your shop name and what happened.</span>
+        <a className="small" href="mailto:support@konfam.xyz?subject=Konfam%20help">✉️ support@konfam.xyz</a>
+        {process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP && (
+          <a className="small" href={`https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP}`} target="_blank" rel="noopener noreferrer">💬 WhatsApp +{process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP}</a>
+        )}
+      </div>
       <p className="small muted center" style={{ marginTop: 18 }}>
         <a href="/privacy">Privacy policy</a> · <a href="/delete-account">Delete my account</a>
       </p>

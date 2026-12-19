@@ -9,8 +9,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export function layout(title: string, paras: string[], cta?: { label: string; href: string }) {
   const help = support()
-    ? `<p style="color:#6b7280;font-size:14px">Questions? WhatsApp us on <a href="https://wa.me/${support()}" style="color:#16a34a">+${support()}</a>.</p>`
-    : `<p style="color:#6b7280;font-size:14px">Questions? Open Konfam and tap Need help.</p>`;
+    ? `<p style="color:#6b7280;font-size:14px">Questions? WhatsApp us on <a href="https://wa.me/${support()}" style="color:#16a34a">+${support()}</a> or email <a href="mailto:support@konfam.xyz" style="color:#16a34a">support@konfam.xyz</a>.</p>`
+    : `<p style="color:#6b7280;font-size:14px">Questions? Email <a href="mailto:support@konfam.xyz" style="color:#16a34a">support@konfam.xyz</a>.</p>`;
   return `<div style="background:#f2fbf5;padding:24px 12px;font-family:Inter,Arial,sans-serif">
   <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:18px;padding:28px;border:1px solid #d1e7da">
     <div style="font-weight:900;font-size:20px;color:#0b1f17;margin-bottom:18px"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#22c55e;margin-right:8px"></span>Konfam</div>

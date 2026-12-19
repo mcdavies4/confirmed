@@ -12,7 +12,7 @@ function setup() {
   const priv = clean(process.env.VAPID_PRIVATE_KEY);
   if (!pub || !priv) return (configured = false);
   try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:the36thltd@outlook.com', pub, priv);
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:support@konfam.xyz', pub, priv);
     return (configured = true);
   } catch (e) {
     // A bad browser-push key must never stop Android app alerts.

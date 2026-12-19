@@ -4,7 +4,7 @@ import { getUser } from '@/lib/supabase/server';
 import DeleteAccountRequest from '@/components/DeleteAccountRequest';
 
 export const metadata: Metadata = { title: 'Delete your account · Konfam' };
-const CONTACT = 'the36thltd@outlook.com';
+const CONTACT = 'support@konfam.xyz';
 
 export default async function DeleteAccount() {
   const { user } = await getUser();

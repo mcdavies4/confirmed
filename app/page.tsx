@@ -99,7 +99,7 @@ export default async function Home() {
         <Link href="/login" className="btn" style={{ marginTop: 24 }}>Start taking confirmed payments</Link>
         <div style={{ marginTop: 16 }}><PlayBadge /></div>
         <footer className="small muted center" style={{ padding: '24px 0' }}>
-        Konfam by The 36th Solutions Ltd · <a href="/privacy">Privacy</a> · <a href="/delete-account">Delete account</a>
+        Konfam by The 36th Solutions Ltd · <a href="mailto:support@konfam.xyz">support@konfam.xyz</a> · <a href="/privacy">Privacy</a> · <a href="/delete-account">Delete account</a>
       </footer>
     </main>
     </>
