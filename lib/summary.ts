@@ -153,7 +153,8 @@ export async function sendEmail(to: string, subject: string, html: string) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to, subject, html }),
+    // Replies go to the support inbox when one is set (SUPPORT_EMAIL), so the support agent sees them.
+    body: JSON.stringify({ from, to, subject, html, ...(process.env.SUPPORT_EMAIL ? { reply_to: process.env.SUPPORT_EMAIL } : {}) }),
   });
   if (!res.ok) throw new Error(`Email failed: ${res.status} ${await res.text().catch(() => '')}`);
 }
