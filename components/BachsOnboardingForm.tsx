@@ -46,25 +46,40 @@ export default function BachsOnboardingForm() {
   return (
     <form className="card stack" onSubmit={submit}>
       <div>
-        <label htmlFor="biz">Business name</label>
+        <label>Who is collecting the money?</label>
+        <div className="seg" role="radiogroup" style={{ marginTop: 6 }}>
+          <button type="button" role="radio" aria-checked={entityType === 'individual'} className={entityType === 'individual' ? 'on' : ''} onClick={() => setEntityType('individual')}>
+            Just me
+          </button>
+          <button type="button" role="radio" aria-checked={entityType === 'company'} className={entityType === 'company' ? 'on' : ''} onClick={() => setEntityType('company')}>
+            Registered company
+          </button>
+        </div>
+        <p className="small muted" style={{ margin: '6px 0 0' }}>
+          {entityType === 'individual'
+            ? 'For individuals, traders, freelancers and small shops. No CAC needed: you verify with your BVN, NIN and a selfie.'
+            : 'For companies with an RC number. Bachs will also ask for your CAC documents and the owners’ IDs.'}
+        </p>
+      </div>
+      <div>
+        <label htmlFor="biz">{entityType === 'individual' ? 'Your name or trading name' : 'Company name'}</label>
         <input
           id="biz"
           required
           maxLength={60}
-          placeholder="e.g. Mama Ngozi Provisions"
+          placeholder={entityType === 'individual' ? 'e.g. Chidi Okafor or Chidi’s Phones' : 'e.g. Mama Ngozi Provisions Ltd'}
           value={businessName}
           onChange={(e) => setBusinessName(e.target.value)}
         />
-      </div>
-      <div>
-        <label htmlFor="type">Business type</label>
-        <select id="type" value={entityType} onChange={(e) => setEntityType(e.target.value as 'individual' | 'company')}>
-          <option value="individual">Sole trader / business name (BVN)</option>
-          <option value="company">Registered company (RC number)</option>
-        </select>
+        <p className="small muted" style={{ margin: '4px 0 0' }}>This is the name your customers see when they pay.</p>
       </div>
       <div>
         <label htmlFor="bank">Bank your money is paid into</label>
+        <p className="small muted" style={{ margin: '0 0 6px' }}>
+          {entityType === 'individual'
+            ? 'Must be an account in your own name (the name on your BVN).'
+            : 'Must be the company’s own account.'}
+        </p>
         <input placeholder="Search — OPay, Moniepoint, GTBank…" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <select id="bank" value={bankCode} onChange={(e) => setBankCode(e.target.value)} style={{ marginTop: 6 }}>
           <option value="">{banks.length ? 'Choose bank' : 'Loading banks…'}</option>
@@ -84,8 +99,8 @@ export default function BachsOnboardingForm() {
         />
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Next, <b>Bachs</b>, our licensed payment partner, asks for your BVN and a quick ID check (about 3 minutes to fill in).
-        Then a person at Bachs reviews your business. There&rsquo;s no fixed time, so <b>we&rsquo;ll email you the moment you&rsquo;re
+        Next, <b>Bachs</b>, our licensed payment partner, asks for your BVN, NIN and a quick ID check with a selfie (about 3 minutes).
+        Then a person at Bachs reviews it. There&rsquo;s no fixed time, so <b>we&rsquo;ll email you the moment you&rsquo;re
         approved</b>. You can set up your bank, cashiers and counter while you wait.
       </p>
       {error && <div className="error">{error}</div>}

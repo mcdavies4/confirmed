@@ -47,7 +47,7 @@ export async function sendVerificationEmail(o: { sellerId: string; business: str
     subject = `Bachs needs a bit more information for ${o.business}`;
     html = layout('One more step to get verified', [
       `Bachs has asked for more information before it can approve <b>${shop}</b>. It’s usually a clearer ID photo, a selfie, or a detail that didn’t match your BVN.`,
-      'Open Konfam and tap <b>Start</b> on <b>Verify your business</b>. Bachs shows exactly what it needs.',
+      'Open Konfam and tap <b>Start</b> on <b>Get verified</b>. Bachs shows exactly what it needs.',
     ], { label: 'See what’s needed', href: `${url}/dashboard` });
   } else if (o.to === 'rejected') {
     subject = `We couldn’t verify ${o.business}`;

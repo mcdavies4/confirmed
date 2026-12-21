@@ -25,6 +25,9 @@ export default async function Home() {
           Every sale gets its own account number. Your phone says <b>&ldquo;₦5,000 received&rdquo;</b> out loud
           only when the money has truly landed. Screenshots and SMS can&rsquo;t fool it.
         </p>
+        <p className="small muted" style={{ marginTop: 8 }}>
+          For shops <b>and individuals</b>. No CAC needed: just verify with your BVN and NIN.
+        </p>
 
         <div className="card" style={{ margin: '22px 0' }}>
           <ol className="steps">

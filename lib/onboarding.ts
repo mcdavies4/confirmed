@@ -52,7 +52,7 @@ function message(n: Nudge) {
     case 'verify':
       return {
         subject: later ? `${n.business} still can't take payments yet` : `One step to start taking payments, ${n.business}`,
-        html: layout('Verify your business to start selling', [
+        html: layout('Get verified to start collecting payments', [
           `<b>${shop}</b> is almost ready. Before anyone can pay you through Konfam, Bachs, our licensed payment partner, needs a quick BVN and ID check.`,
           'It takes about 3 minutes: your BVN, then a selfie or ID photo. A person at Bachs then reviews it, and we email you the moment you’re approved.',
         ], { label: 'Verify my business', href: `${url}/dashboard` }),

@@ -30,14 +30,14 @@ export async function getSetup(sellerId: string): Promise<SetupStep[]> {
   return [
     {
       key: 'verify',
-      title: 'Verify your business',
+      title: 'Get verified',
       hint: verified
-        ? 'Bachs has switched on payments for your shop.'
+        ? 'Bachs has switched on payments for you.'
         : status === 'rejected'
-          ? 'Bachs could not verify this business. Tap Need help.'
+          ? 'Bachs could not verify these details. Tap Need help.'
           : status === 'checking'
-            ? 'Your details are in. A person at Bachs checks every new business, so it can take a while. We’ll email you the moment you’re approved. Set up the steps below meanwhile.'
-              : 'A BVN and ID check with Bachs, our payment partner. About 3 minutes to fill in, then Bachs reviews it. We’ll email you when you’re approved.',
+            ? 'Your details are in. A person at Bachs checks every new account, so it can take a while. We’ll email you the moment you’re approved. Set up the steps below meanwhile.'
+              : 'Your BVN, NIN and a selfie with Bachs, our payment partner. No CAC needed for individuals. About 3 minutes, then Bachs reviews it. We’ll email you when you’re approved.',
       done: verified,
       action: verified ? null : status === 'checking' ? { label: 'Check again', href: '/api/bachs/refresh' } : status === 'rejected' ? null : { label: 'Start', href: '/api/bachs/onboarding-link' },
       clip: null,
