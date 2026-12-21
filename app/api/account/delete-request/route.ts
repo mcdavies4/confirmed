@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/supabase/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { sendEmail } from '@/lib/summary';
+import { rateLimited, tooMany } from '@/lib/rateLimit';
 
 const SUPPORT = process.env.SUPPORT_EMAIL || 'the36thltd@outlook.com';
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -10,6 +11,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 export async function POST() {
   const { user } = await getUser();
   if (!user?.email) return NextResponse.json({ error: 'Sign in first' }, { status: 401 });
+  if (rateLimited(`delreq:${user.id}`, 2, 60 * 60_000)) return tooMany();
 
   const admin = createAdmin();
   const [{ data: seller }, { data: staff }] = await Promise.all([

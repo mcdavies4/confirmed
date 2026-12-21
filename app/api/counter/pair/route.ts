@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createAdmin } from '@/lib/supabase/admin';
 import { hashToken, newToken, normaliseCode } from '@/lib/counter';
+import { clientIp, rateLimited, tooMany } from '@/lib/rateLimit';
 
 // Public: a counter device exchanges a one-time pairing code for its own long-lived token.
 export async function POST(request: Request) {
+  if (rateLimited(`pair:${clientIp(request)}`, 10, 60_000)) return tooMany();
   const body = await request.json().catch(() => ({}));
   const code = normaliseCode(String(body.code ?? ''));
   if (!code) return NextResponse.json({ error: 'Enter the 6-character code from the owner’s Settings' }, { status: 400 });

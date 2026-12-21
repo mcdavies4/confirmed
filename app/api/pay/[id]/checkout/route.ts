@@ -3,12 +3,14 @@ import { createAdmin } from '@/lib/supabase/admin';
 import { initializeTransaction } from '@/lib/paystack';
 import { newReference } from '@/lib/format';
 import { pricingConfig, platformFee } from '@/lib/pricing';
+import { clientIp, rateLimited, tooMany } from '@/lib/rateLimit';
 
 const CHANNELS = ['card', 'ussd', 'bank'];
 
 // Public: the customer chooses to pay this sale by card (or another method) instead of the transfer number.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (rateLimited(`checkout:${clientIp(request)}`, 20, 60_000)) return tooMany();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const admin = createAdmin();
